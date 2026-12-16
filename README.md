@@ -4,7 +4,7 @@
 [![CodeQL](https://github.com/DaniSick/claude-code-lean-config/actions/workflows/codeql.yml/badge.svg)](https://github.com/DaniSick/claude-code-lean-config/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A small, versioned configuration for [Claude Code](https://code.claude.com/docs) that adds about 800 tokens to a session. It states preferences and limits, and leaves the method to the model.
+A small, versioned configuration for [Claude Code](https://code.claude.com/docs) that adds about 1000 tokens to a session. It states preferences and limits, and leaves the method to the model.
 
 It began as a much larger system with eleven agents, mandatory checklists, and response modes. I tested that version against Claude with no configuration and it did not find more bugs, so I removed most of it. The [results](docs/eval/RESULTS.md) are in the repo.
 
@@ -12,9 +12,9 @@ It began as a much larger system with eleven agents, mandatory checklists, and r
 
 | Component | What it does | In context |
 |-----------|--------------|------------|
-| [`CLAUDE.md`](global/CLAUDE.md) | When to ask, how to report evidence, git conventions | Every session, ~600 tokens |
+| [`CLAUDE.md`](global/CLAUDE.md) | When to ask, when to show design options, how to report evidence, git conventions | Every session, ~800 tokens |
 | [Five agents](agents) | Security, review, performance, architecture, and test quality, each with a separate context and no file editing tools | Descriptions only, ~200 tokens |
-| [Nine commands](.claude/commands) | Workflows such as `/sec-audit` and `/investigate-bug` | Nothing until you type one |
+| [Ten commands](.claude/commands) | Workflows such as `/architecture` and `/investigate-bug` | Nothing until you type one |
 | [Credential hook](hooks/secret-scan.py) | Warns when a `git commit` may include a secret | Nothing |
 | [Status line](docs/statusline.md) | Model, branch, and context use, with themes | Nothing |
 
@@ -44,6 +44,17 @@ Update with `git pull && bash scripts/setup.sh`. Remove it with `bash scripts/un
 ```
 
 Claude Code already ships `/code-review`, `/security-review`, plan mode, and `/effort`. Use those when they cover the need. The full list is in [usage](docs/usage.md).
+
+### Options, not a fixed architecture
+
+When a decision would be costly to reverse, Claude shows two or three approaches that really differ, how they combine, what to build now, and what would signal that it is time to grow. It recommends one, and you can pick, mix, or bring your own. Small changes are not affected.
+
+```text
+/architecture booking app for several clinics
+/architecture notifications: email now, SMS and webhooks later
+```
+
+No pattern is required or ruled out, and in an existing project the options start from the code you have.
 
 ## Does it help?
 

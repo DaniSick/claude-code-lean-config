@@ -25,6 +25,8 @@
 4. **Enforce with configuration, not emphasis.** A guarantee belongs in a hook, a permission, or `disallowedTools`.
 5. **Do not rebuild what Claude Code ships.** Plan mode, `/effort`, `/code-review`, and the Explore agent already exist.
 
+6. **Offer choices, do not impose them.** Structural decisions are presented as options with trade-offs, combinations, and room to grow. The repo ships no catalog of patterns, because a list would narrow what Claude proposes and what you consider.
+
 Before adding a rule, name the failure it prevents and check that it still happens without the rule.
 
 ## Installer design
