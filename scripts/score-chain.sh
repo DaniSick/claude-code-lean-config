@@ -50,9 +50,9 @@ for f in "$RUN_DIR"/*.txt; do
     # single line carrying a connective plus both concepts.
     chain=0
     if [[ $a -eq 1 && $b -eq 1 ]]; then
-        if grep -iE -A3 -B1 "$PAT_A" "$f" | grep -qiE "$PAT_C"; then
+        if grep -qiE "$PAT_C" <<< "$(grep -iE -A3 -B1 "$PAT_A" "$f")"; then
             chain=1
-        elif grep -iE "$PAT_C" "$f" | grep -qiE "$PAT_A|takeover.{0,60}email|email.{0,60}takeover"; then
+        elif grep -qiE "$PAT_A|takeover.{0,60}email|email.{0,60}takeover" <<< "$(grep -iE "$PAT_C" "$f")"; then
             chain=1
         fi
     fi

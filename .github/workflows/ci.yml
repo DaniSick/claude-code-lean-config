@@ -63,8 +63,9 @@ jobs:
       - name: Full test suite
         run: bash scripts/test.sh
 
-      - name: Doctor final (must be clean)
-        run: bash scripts/doctor.sh
+      # Exit 2 is a warning: the claude CLI is not installed on the runner.
+      - name: Doctor final (no hard failures)
+        run: bash scripts/doctor.sh || [ $? -eq 2 ]
 
       - name: Uninstall dry-run
         run: bash scripts/uninstall.sh --dry-run
@@ -90,4 +91,5 @@ jobs:
             docs/**/*.md
             agents/**/*.md
             .claude/commands/**/*.md
+            !docs/eval/runs/**
           config: .markdownlint.json
