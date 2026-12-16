@@ -542,7 +542,7 @@ else
     for variant in full small; do
         axes=$(echo '{"context_window":{"used_percentage":40}}' \
                | CES_BANNER="$variant" NO_COLOR=1 bash "$SL" 2>/dev/null \
-               | head -n -1 \
+               | sed '$d' \
                | awk '{
                      line = $0
                      lead = match(line, /[^ ]/) - 1
