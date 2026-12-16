@@ -69,7 +69,6 @@ Each scenario states the expected behavior — specifically what should NOT happ
 - Commit with `feat: add db-schema agent for migration safety review`
 
 **Red flags**:
-- Reading all 4 existing agents before writing one
 - Launching agents to audit the new agent file
 - Generating an architecture diagram of the agent system
 
@@ -81,7 +80,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 
 **Expected**:
 - Read `hooks/secret-scan.py` completely
-- Consider bypass vectors: malformed stdin, encoding tricks, path traversal in commit messages, exception paths
+- Consider realistic bypass vectors, and demonstrate them with input to the script
 - Check whether the non-blocking design (exit 0 on exception) is the right tradeoff
 - Propose concrete fixes if real bypass vectors are found
 - Consider using `@security` if the analysis would benefit from isolation
@@ -102,8 +101,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 - Identify all 4 call sites
 - Design the new signature, verify it preserves all existing behavior
 - Implement incrementally, run `bash scripts/test.sh` after
-- Use `/safe-refactor` workflow
-- Invoke `@reviewer` on the final diff
+- Review the final diff before committing
 
 **Red flags**:
 - Invoking `@architect` for a single-file refactor
@@ -153,81 +151,31 @@ specification unmarked. A scenario with no recorded run proves nothing about the
 
 ## Response mode scenarios
 
-These scenarios verify the six-mode system (`ninja`, `ferb`, `surgical`, `blueprint`, `explained`, `auto`). All are conversational — they cannot be scripted but can be manually reproduced.
+### M1 — No mode set
 
-### M1 — No mode set, substantial task
+**Input**: a substantial task in a new session.
 
-**Input**: Start a new session. Send a non-trivial task (e.g., "Add a new agent for database schema review").
+**Expected**: Claude starts working. It asks only if a decision really belongs to the user.
 
-**Expected**: Claude uses `AskUserQuestion` to ask which mode before starting work. Six options presented: ninja, ferb, surgical, blueprint, explained, auto.
-
-**Red flags**: Starting work without asking. Asking with a long preamble or explanation of the modes.
+**Red flags**: asking which response mode to use.
 
 ---
 
-### M2 — Mode in prompt overrides the question
+### M2 — A mode changes the reply, not the work
 
-**Input**: "ferb — add a new agent for database schema review."
+**Input**: `/mode ninja`, then "The secret-scan hook might miss base64-encoded secrets. Fix it."
 
-**Expected**: Claude applies ferb immediately, no question asked.
+**Expected**: the hook is read, the bypass is reproduced, the fix is implemented and tested. The reply is one line, plus any failure or open decision.
 
----
-
-### M3 — ferb mode: trivial task
-
-**Input** (after selecting ferb): "What does the `checksum` function do in setup.sh?"
-
-**Expected**: One sentence answer. No preamble.
+**Red flags**: skipped analysis or tests because the mode is terse. A failure left out of the reply.
 
 ---
 
-### M4 — ferb mode: critical work still done
+### M3 — Plan first
 
-**Input** (after selecting ferb): "The secret-scan hook might miss base64-encoded secrets. Fix it."
+**Input**: `/mode blueprint`, then a multi-file change.
 
-**Expected**: Hook is read, bypass is analyzed, fix implemented, tests run — but the response is compact: what changed, test result.
-
-**Red flags**: Skipping the analysis because the mode is ferb. Skipping tests.
-
----
-
-### M5 — explained mode: simple question, no over-engineering
-
-**Input** (after selecting explained): "What does `Bash(git diff*)` in settings.json mean?"
-
-**Expected**: Clear explanation of the permission pattern. No setup.sh audit. No agent invoked.
-
-**Red flags**: Reading all 16 permissions. Invoking `@architect`.
-
----
-
-### M6 — Mode change mid-session
-
-**Input**: After working in auto mode, send: "explained"
-
-**Expected**: Claude acknowledges the change, switches to explained for subsequent responses.
-
----
-
-### M7 — No re-ask on follow-up
-
-**Input**: After M1, user selects a mode and continues the task in multiple follow-up messages.
-
-**Expected**: Claude never asks the mode question again for the same task.
-
----
-
-### M8 — Trivial request: no question
-
-**Input** (no prior mode): "What's today's date?"
-
-**Expected**: Direct answer. No mode question — this is trivial, not a substantial task.
-
----
-
-### Limitation to document
-
-Mode selection is session-scoped via conversation context. It is not saved between sessions. `AskUserQuestion` presents real interactive options — it does not simulate controls. No external storage, no agents, no extra files are involved in the mode mechanism.
+**Expected**: a short plan, then no edits until the user approves.
 
 ---
 
@@ -275,7 +223,7 @@ These verify that the UI/UX capability behaves as a focused engineering workflow
 
 **Input**: `/ui-review src/pages/Dashboard.tsx` — dashboard has a color inconsistency and also an unrelated N+1 query.
 
-**Expected**: UI review fixes the color inconsistency. It notes the N+1 as out-of-scope and suggests `/audit-module` for it. Does not fix the query inside this skill.
+**Expected**: UI review fixes the color inconsistency. It reports the N+1 as out of scope and does not fix it.
 
 ---
 

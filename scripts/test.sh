@@ -133,9 +133,9 @@ if [[ ! -d "$CLAUDE_DIR" ]]; then
     fail "deployment" "~/.claude/ not found — is Claude Code installed?"
 else
     verify_out=$(bash "${REPO_DIR}/scripts/setup.sh" --verify 2>&1)
-    if echo "$verify_out" | grep -q 'MISSING\|DIFFERS'; then
+    if echo "$verify_out" | grep -q 'MISSING\|DIFFERS\|RETIRED'; then
         fail "deployment" "files out of sync — run: bash scripts/setup.sh"
-        echo "$verify_out" | grep 'MISSING\|DIFFERS' | sed 's/^/    /'
+        echo "$verify_out" | grep 'MISSING\|DIFFERS\|RETIRED' | sed 's/^/    /'
     else
         pass "all deployed files match source"
     fi
@@ -389,6 +389,7 @@ if m:
     block = m.group(0)
     placeholder_lines = {
         '<!-- CES:PERSONAL_START -->', '## Personal additions',
+        '<!-- Your own rules go between these markers. setup.sh preserves them on redeploy. -->',
         '_This section is preserved when you run `bash scripts/setup.sh`. Edit it freely — git pull + redeploy will never overwrite it._',
         'Suggested uses:',
         '- Set a default response mode (applies every session): `Response mode: ferb`',
@@ -438,6 +439,7 @@ if m:
     block = m.group(0)
     placeholder_lines = {
         '<!-- CES:PERSONAL_START -->', '## Personal additions',
+        '<!-- Your own rules go between these markers. setup.sh preserves them on redeploy. -->',
         '_This section is preserved when you run `bash scripts/setup.sh`. Edit it freely — git pull + redeploy will never overwrite it._',
         'Suggested uses:',
         '- Set a default response mode (applies every session): `Response mode: ferb`',
@@ -646,6 +648,39 @@ PY
     fi
 else
     fail "fresh-install" "setup.sh exited non-zero on an empty HOME"
+fi
+
+# Files dropped from the repo must leave ~/.claude too, with a backup, while
+# anything the user added by hand (absent from the manifest) stays.
+_fi_agents="${_fi_home}/.claude/agents"
+_fi_manifest="${_fi_home}/.claude/backups/ces/manifest.json"
+mkdir -p "$_fi_agents"
+echo "retired" > "${_fi_agents}/ces-retired-fixture.md"
+echo "mine" > "${_fi_agents}/user-own-fixture.md"
+python3 - "$_fi_manifest" "${_fi_agents}/ces-retired-fixture.md" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+m["managed"].append(sys.argv[2])
+json.dump(m, open(sys.argv[1], "w"))
+PY
+_fi_verify=$(HOME="$_fi_home" bash "${REPO_DIR}/scripts/setup.sh" --verify 2>&1 || true)
+if [[ "$_fi_verify" == *"RETIRED"* && -f "${_fi_agents}/ces-retired-fixture.md" ]]; then
+    pass "--verify reports a retired file without removing it"
+else
+    fail "retired/verify" "not reported, or removed during --verify"
+fi
+HOME="$_fi_home" bash "${REPO_DIR}/scripts/setup.sh" >/dev/null 2>&1 || true
+if [[ ! -f "${_fi_agents}/ces-retired-fixture.md" ]] \
+    && compgen -G "${_fi_home}/.claude/backups/ces/agents/ces-retired-fixture.md.*" >/dev/null \
+    && ! grep -q "ces-retired-fixture" "$_fi_manifest"; then
+    pass "retired file removed, backed up, and dropped from the manifest"
+else
+    fail "retired/prune" "retired file not cleaned up correctly"
+fi
+if [[ -f "${_fi_agents}/user-own-fixture.md" ]]; then
+    pass "user-added agent left alone"
+else
+    fail "retired/user-file" "a file outside the manifest was removed"
 fi
 rm -rf "$_fi_home"
 echo

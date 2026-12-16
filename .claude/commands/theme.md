@@ -1,5 +1,7 @@
 ---
-description: Preview or switch the CES statusline colour theme. Usage: /theme [name] — shows all themes if no argument, or sets the named one.
+description: Preview or switch the statusline colour theme
+argument-hint: "[name]"
+disable-model-invocation: true
 ---
 
 # Theme

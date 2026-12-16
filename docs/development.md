@@ -20,17 +20,16 @@ Tests cover:
 ```markdown
 ---
 name: <name>
-description: One-line description (shown in agent selection)
+description: What it does and when to use it (loaded every session, so keep it short)
+disallowedTools: Edit, Write, NotebookEdit
 ---
 
-# Instructions
-
-...
+Goal, what is easy to miss, and what to report.
 ```
 
 2. Run `bash scripts/setup.sh` to deploy to `~/.claude/agents/`.
 
-Agents are read-only by convention. Do not write agents that modify files, make commits, or execute destructive commands.
+Agents in this repo analyze and report. Disable the editing tools in frontmatter and leave Bash available for tests.
 
 ## Adding a skill
 
@@ -39,11 +38,11 @@ Agents are read-only by convention. Do not write agents that modify files, make 
 ```markdown
 ---
 description: One-line description
+argument-hint: "[target]"
+disable-model-invocation: true
 ---
 
-# Skill name
-
-...
+Goal with $ARGUMENTS, constraints, and what to report.
 ```
 
 2. Run `bash scripts/setup.sh` to deploy to `~/.claude/commands/`.
@@ -78,15 +77,12 @@ Add the pattern to `global/settings.json` under `permissions.allow`, then run `b
 ## Conventions
 
 - **Commit messages**: conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`)
-- **Agents**: read-only; every finding cites `file:line` and is labeled `CONFIRMED` or `HYPOTHESIS`
-- **Skills**: structured output, defined steps — not open-ended instructions
+- **Agents and skills**: goals, constraints, and what to report, not step-by-step procedures
+- **Frontmatter**: quote any value that contains `: `, which is invalid YAML otherwise
+- **`global/CLAUDE.md`**: before adding a line, confirm that Claude gets it wrong without it
 - **Hooks**: always non-blocking (exit 0, warning only); graceful failure on any exception
 - **Settings reference**: `global/settings.json` contains only what this system manages — no personal preferences
 - **No false claims**: do not document a feature as available if it has not been confirmed
-
-## Verified vs. unverified features
-
-The comments in `scripts/setup.sh` section 3 document that `~/.claude/commands/` global loading has not been confirmed. When a feature's behavior is unconfirmed, document it as such rather than asserting it works. Confirmation requires a manual test from outside this repository.
 
 ## Repository structure
 

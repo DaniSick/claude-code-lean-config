@@ -1,109 +1,24 @@
-# [Project Name] — Claude Context
+# [Project name]
 
-<!-- Copy this file to your project root as CLAUDE.md and fill in each section.
-     Keep it concise: this file is loaded on every session. Move procedural details to
-     .claude/commands/ or skills. Delete sections that don't apply. -->
+<!-- Copy to your project root as CLAUDE.md. Write only what Claude could not find by reading the
+     repo, and delete sections you do not need. Aim for well under 200 lines: this loads in every
+     session. HTML comments like this one are stripped before loading.
+     Procedures go in .claude/skills/. Rules for one area go in .claude/rules/ with `paths`. -->
 
-## Stack
+## Commands
 
-<!-- What technology actually runs in this project. Be specific enough to be useful. -->
+<!-- Only those that are not obvious from package.json, composer.json, or the Makefile.
+     e.g. Tests run inside Sail: `./vendor/bin/sail test --filter=Name` -->
 
-- Language: <!-- e.g. TypeScript 5.x, PHP 8.3, Python 3.12 -->
-- Runtime / Framework: <!-- e.g. Node 20 + Express, Laravel 11, Django 5 -->
-- Database: <!-- e.g. PostgreSQL 16, MySQL 8, SQLite -->
-- Build / Package: <!-- e.g. pnpm, Composer, Poetry -->
-- Test tooling: <!-- e.g. PHPUnit, Vitest, pytest -->
-- Static analysis: <!-- e.g. phpstan --level max, ESLint, mypy -->
-- Containerization: <!-- e.g. Docker Compose, none -->
+## Decisions
 
-## Architecture
+<!-- Choices the code does not explain, with the reason.
+     e.g. Money is stored as integer cents because the payment provider rounds differently. -->
 
-<!-- How the codebase is organized. Name the actual directories and layers. -->
+## Where the code misleads
 
-Entry points:
-- <!-- e.g. HTTP: routes/, controllers/, handlers/ -->
-- <!-- e.g. CLI: commands/, bin/, cli/ -->
-- <!-- e.g. Background: jobs/, workers/, queues/ -->
+<!-- e.g. `LegacyInvoice` looks unused, but the nightly export loads it by class name. -->
 
-Layer structure:
-- <!-- e.g. controllers/ → services/ → models/ -->
-- <!-- e.g. handlers/ → domain/ → persistence/ -->
+## Needs approval
 
-Key conventions:
-- <!-- e.g. Business logic goes in services/, never in controllers or models -->
-- <!-- e.g. All database access through a repository layer -->
-- <!-- e.g. No direct framework calls below the application layer -->
-
-## How to run things
-
-```bash
-# Start development server
-# pnpm dev
-# php artisan serve
-# docker compose up
-
-# Run tests
-# pnpm test
-# ./vendor/bin/pest
-# pytest -x
-
-# Static analysis / lint
-# pnpm lint
-# ./vendor/bin/phpstan analyse src/ --level=8
-# mypy src/
-
-# Format / fix
-# pnpm format
-# ./vendor/bin/php-cs-fixer fix src/
-```
-
-## Constraints
-
-<!-- Things Claude must not do without explicit approval. -->
-
-- Do not modify migrations without approval
-- Do not add external packages without approval
-- Do not change public API response structure without approval
-- <!-- Add project-specific constraints here -->
-
-## Known complexity
-
-<!-- Warn Claude about non-obvious things it might get wrong. -->
-
-- <!-- e.g. Payment processing is in app/Services/Stripe/ — never bypass it for direct API calls -->
-- <!-- e.g. Multi-tenant scoping must use the TenantScope global scope — check it's applied -->
-- <!-- e.g. The event system is custom, not the framework's built-in events -->
-
-## Relevant agents for this project
-
-<!-- Which global agents are most useful here. Adapt activation examples to this project. -->
-
-- `@architect` — analyze module structure in [your main module dir]
-- `@security` — review [auth-related directory]
-- `@performance` — find redundant queries in [data access layer]
-- `@reviewer` — check the current diff before committing
-
-## Response mode
-
-<!-- Set a default mode for this project. Remove this section to rely on per-session selection.
-     Options: ninja | ferb | surgical | blueprint | explained | auto -->
-Response mode: auto
-
-## Common commands
-
-<!-- Replace placeholders with the actual commands for this project.
-     Claude reads these and uses them autonomously when running tests, lint, and static analysis. -->
-
-```bash
-# Run tests
-# e.g. ./vendor/bin/pest --filter=SomeTest
-
-# Static analysis
-# e.g. ./vendor/bin/phpstan analyse src/ --level=8
-
-# Lint / format check
-# e.g. ./vendor/bin/php-cs-fixer check src/ --dry-run
-
-# Start dev server
-# e.g. php artisan serve
-```
+<!-- e.g. Migrations on `payments`: production has 40M rows and cannot lock. -->

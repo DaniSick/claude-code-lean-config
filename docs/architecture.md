@@ -16,36 +16,33 @@
 | `hooks/*.py`, `hooks/*.sh` | `~/.claude/hooks/` | `setup.sh` direct copy |
 | `global/settings.json` | merged into `~/.claude/settings.json` | `setup.sh` additive merge |
 
+## Design principles
+
+1. **State goals and constraints, not method.** Anthropic's guidance is that "smarter models require less prescriptive engineering" ([context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)).
+2. **Every component has to earn its place.** Each one "encodes an assumption about what the model can't do on its own", and those assumptions "can quickly go stale as models improve" ([harness design](https://www.anthropic.com/engineering/harness-design-long-running-apps)). The same article shows that some structure still pays off, such as independent evaluation, so this is pruning and not removal. `@reviewer` stays for that reason.
+3. **Keep the permanent context small.** `CLAUDE.md` holds only what Claude cannot learn from the repo. The [memory docs](https://code.claude.com/docs/en/memory) recommend under 200 lines and note that longer files reduce adherence.
+4. **Enforce with configuration, not emphasis.** A guarantee belongs in a hook, a permission, or `disallowedTools`.
+5. **Do not rebuild what Claude Code ships.** Plan mode, `/effort`, `/code-review`, and the Explore agent already exist.
+
+Before adding a rule, name the failure it prevents and check that it still happens without the rule.
+
 ## Installer design
 
 `scripts/setup.sh` is idempotent: it compares sha256 checksums and skips files that haven't changed. When a file does change, it backs up the existing deployed version before overwriting.
+
+Agents and commands that were removed from the repo are also removed from `~/.claude/`, after a backup. Only files listed in the manifest qualify, so files you added yourself are never touched.
 
 For `settings.json`, a direct copy would overwrite personal preferences. Instead, the installer does an additive merge of the two sections it manages (`permissions.allow` and `hooks`), leaving all other keys untouched.
 
 ## Agent design
 
-**Read-only**: All four agents are read-only. They can read files and run safe inspection commands but must not write, edit, or execute mutations. This prevents analysis agents from accidentally modifying code.
+Agents exist to provide a separate context: an unbiased view, or a long search that stays out of the main conversation. File editing tools are disabled in frontmatter. Bash stays available, because an agent that cannot run the tests can only guess. Bash could still modify files, so this prevents accidents and is not a sandbox.
 
-**Single responsibility**: Each agent covers one audit dimension. This keeps instructions concise and prevents context dilution.
+There is one security agent. The earlier six specialists split a target by vulnerability class, while the most serious flaws tend to cross those classes.
 
-**Evidence requirement**: Every agent is required to cite `file:line` for every finding. Findings without evidence are not findings.
+## Workflow design
 
-**Labeled certainty**: Agents must label each finding as `CONFIRMED` (traced the code path) or `HYPOTHESIS` (inferred from pattern).
-
-## Agent selection guide
-
-| Situation | Agent |
-|-----------|-------|
-| "How does module X interact with Y?" | `@architect` |
-| "Is there an authorization check missing?" | `@security` |
-| "Why is this endpoint slow?" | `@performance` |
-| "Is this diff safe to merge?" | `@reviewer` |
-
-## Skill design
-
-Skills (`.claude/commands/*.md`) are multi-step workflows with structured output. They are loaded into the current session rather than running as isolated sub-sessions.
-
-Use agents for deep, isolated analysis. Use skills for procedural workflows with defined steps and output format.
+A command states the goal, the constraints, and what to report. It leaves the steps to the model, and the user decides when to start it.
 
 ## Hook design
 

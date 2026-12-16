@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — 2026-12-16
+
+Follows Anthropic's current guidance on prescriptive harnesses, and this repo's own eval, where the configured system did no better than plain Claude. Always-in-context cost drops from about 5,488 to 794 estimated tokens.
+
+### Changed
+- `global/CLAUDE.md` rewritten from 231 lines to about 40. It keeps preferences, authorization limits, and evidence rules. Effort tiers, read limits, agent bans, checklists, and mandatory tables are gone.
+- Claude no longer asks for a response mode before starting a task.
+- `/mode` keeps its six names, but a mode now affects only the reply, the diff size, or when Claude checks in. It no longer restricts reading, tools, or agents.
+- Agents state goals instead of checklists. They can run tests and other commands, which their prompts used to forbid. File editing tools are disabled through `disallowedTools`.
+- Commands set `disable-model-invocation: true`: no context cost, and only the user can start them.
+- `/sec-audit` defaults to one pass over the whole target instead of one agent per vulnerability class.
+- `scripts/measure-tokens.sh` counts agent and command descriptions, which it previously left out.
+- `templates/project-CLAUDE.md` asks only for what Claude cannot find in the repo.
+
+### Added
+- `scripts/setup.sh` removes retired agents and commands from `~/.claude/`, after a backup. It only touches files in its manifest.
+
+### Removed
+- `@security-auth`, `@security-data`, `@security-deps`, `@security-injection`, `@security-logic`, `@security-web`. Use `@security`.
+
+### Fixed
+- `banner.md` and `theme.md` had invalid YAML frontmatter (unquoted `: `).
+
 ## [0.4.0] — 2026-11-05
 
 ### Added
