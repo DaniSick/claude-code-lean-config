@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/test.sh — Regression tests for claude-engineering-system
+# scripts/test.sh — Regression tests for claude-code-lean-config
 #
 # Usage: bash scripts/test.sh
 #
@@ -15,7 +15,7 @@ ERRORS=()
 pass() { echo "  PASS  $1"; PASS=$((PASS + 1)); }
 fail() { echo "  FAIL  $1: $2"; FAIL=$((FAIL + 1)); ERRORS+=("$1: $2"); }
 
-echo "=== Claude Engineering System — Tests ==="
+echo "=== Lean Claude Code Config — Tests ==="
 echo
 
 # ── 1. JSON validity ──────────────────────────────────────────────────────────

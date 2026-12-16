@@ -10,7 +10,7 @@ body:
     id: claude-code-version
     attributes:
       label: Claude Code version
-      placeholder: "2.1.87"
+      placeholder: "2.1.350"
     validations:
       required: true
   - type: dropdown
@@ -28,7 +28,7 @@ body:
     id: commit
     attributes:
       label: Repository commit or tag
-      placeholder: "v0.1.0 or ef942a9"
+      placeholder: "v0.5.0 or a commit hash"
     validations:
       required: true
   - type: textarea

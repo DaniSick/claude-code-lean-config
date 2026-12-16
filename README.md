@@ -1,328 +1,70 @@
-# Claude Engineering System
+# Lean Claude Code Config
 
-[![CI](https://github.com/DaniSick/claude-engineering-system/actions/workflows/ci.yml/badge.svg)](https://github.com/DaniSick/claude-engineering-system/actions/workflows/ci.yml)
+[![CI](https://github.com/DaniSick/claude-code-lean-config/actions/workflows/ci.yml/badge.svg)](https://github.com/DaniSick/claude-code-lean-config/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/DaniSick/claude-code-lean-config/actions/workflows/codeql.yml/badge.svg)](https://github.com/DaniSick/claude-code-lean-config/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A version-controlled personal configuration for [Claude Code](https://claude.ai/code): short working agreements, five read-only agents, on-demand workflows, a status line, and a pre-commit credential scanner, deployed to `~/.claude/`.
+A small, versioned configuration for [Claude Code](https://code.claude.com/docs) that adds about 800 tokens to a session. It states preferences and limits, and leaves the method to the model.
 
-The configuration states preferences and facts, and leaves the method to the model. See [`docs/architecture.md`](docs/architecture.md#design-principles) for the reasons and [`docs/token-budget.md`](docs/token-budget.md) for the cost.
+It began as a much larger system with eleven agents, mandatory checklists, and response modes. I tested that version against Claude with no configuration and it did not find more bugs, so I removed most of it. The [results](docs/eval/RESULTS.md) are in the repo.
 
-## What it changes
+## What you get
 
-- **Working agreements** (`global/CLAUDE.md`): when to ask for authorization, how to report evidence, and git conventions. It does not prescribe how to investigate, how many files to read, or when tools may be used.
-- **Agents**: an isolated context for security, performance, architecture, test quality, and diff review. File editing tools are disabled in their configuration. They can still run tests and other commands.
-- **Workflows** (`/sec-audit`, `/investigate-bug`, ...): a goal, the constraints, and what to report. They cost nothing until you type them.
+| Component | What it does | In context |
+|-----------|--------------|------------|
+| [`CLAUDE.md`](global/CLAUDE.md) | When to ask, how to report evidence, git conventions | Every session, ~600 tokens |
+| [Five agents](agents) | Security, review, performance, architecture, and test quality, each with a separate context and no file editing tools | Descriptions only, ~200 tokens |
+| [Nine commands](.claude/commands) | Workflows such as `/sec-audit` and `/investigate-bug` | Nothing until you type one |
+| [Credential hook](hooks/secret-scan.py) | Warns when a `git commit` may include a secret | Nothing |
+| [Status line](docs/statusline.md) | Model, branch, and context use, with themes | Nothing |
 
-## Validation status
-
-The evals below measured the earlier, longer configuration (0.4.0). **They found no detection improvement.**
-
-`bash scripts/eval-security.sh` scores the system against a blind security fixture, with the
-baseline running in an isolated `HOME` that has no configuration deployed. In the first run
-(3 trials per condition), both conditions found **6 of 6** planted vulnerabilities with **zero**
-false positives. Recall was saturated: a current model finds these without help, so the fixture
-cannot discriminate.
-
-What did differ, consistently across all trials: the configured condition reproduced the audit
-table, `CONFIRMED` / `NOT VERIFIED` status labels, explicit negative findings, and scope caveats
-specified in `global/CLAUDE.md`. The baseline wrote good prose but volunteered those less
-reliably. That is a reproducible difference in report discipline — not evidence of better
-detection.
-
-Full data and the honest read: [`docs/eval/RESULTS.md`](docs/eval/RESULTS.md).
-
-On a harder multi-file fixture, the unconfigured baseline reported one component of a compound
-chain in 3 of 3 runs, and the configured system in 1 of 3. The sample is small, but it points to
-prescriptive formats costing more than they gave. Version 0.5.0 removes them.
-
-**The 0.5.0 configuration has not been evaluated yet.**
-
-## What it installs
-
-| Component | Deploys to | Loaded when |
-|-----------|-----------|-------------|
-| `global/CLAUDE.md` | `~/.claude/CLAUDE.md` | Every session |
-| `agents/*.md` | `~/.claude/agents/` | Description every session, body when invoked |
-| `.claude/commands/*.md` | `~/.claude/commands/` | Only when you type `/name` |
-| `hooks/secret-scan.py` | `~/.claude/hooks/` | Before any `git commit` tool call |
-| `global/settings.json` | merged into `~/.claude/settings.json` | At startup — permissions + hook config |
-
-Always in context: **about 800 tokens** (`CLAUDE.md` plus agent descriptions), down from about 5,500 in 0.4.0. Run `bash scripts/measure-tokens.sh` for current figures.
-
-## Requirements
-
-- Claude Code ≥ 2.1.87
-- Linux, macOS, or WSL2 (Windows native is not supported)
-- `bash`, `git`, `python3`, `sha256sum`
-- Optional: `jq` for CI tests, `tiktoken` for exact token counts
+Token figures are estimates from `scripts/measure-tokens.sh`.
 
 ## Install
 
-```bash
-git clone git@github.com:DaniSick/claude-engineering-system.git ~/claude-engineering-system
-cd ~/claude-engineering-system
-bash scripts/doctor.sh       # verify your environment first
-bash scripts/setup.sh --init # pick your stacks, then deploy
-bash scripts/setup.sh --verify
-```
-
-### Stack profiles
-
-Base permissions are stack-neutral — `git`, `ls`, `grep`, `find`, `cat` and similar
-inspection commands that are safe in any project. Anything language-specific is opt-in,
-so a Go developer does not inherit a PHP allowlist.
+Requires `git`, `bash`, and `python3` 3.9 or later, on Linux, macOS, or WSL2. Tested with Claude Code 2.1.350.
 
 ```bash
-bash scripts/setup.sh --init                    # interactive: stacks + theme
-bash scripts/setup.sh --profile node,python     # or name them directly
-bash scripts/setup.sh --theme matrix            # set the status line theme
-bash scripts/setup.sh --help                    # list profiles and themes
-```
-
-`--init` is the one command that does everything: it asks which stacks you work in, renders
-every status line theme at three pressure levels so you can pick by looking, and deploys.
-
-Later updates are just `bash scripts/setup.sh` — your theme, your profiles and your personal
-additions all survive. Nothing you chose is reset by an update.
-
-Available: `php-laravel`, `node`, `python`, `go`, `rust`. Profiles are additive and
-re-runnable — add another stack later without losing the first. To add your own, drop a
-JSON file with a `permissions.allow` array into `global/profiles/`.
-
-## Update
-
-```bash
-cd ~/claude-engineering-system
-git pull
+git clone https://github.com/DaniSick/claude-code-lean-config.git
+cd claude-code-lean-config
 bash scripts/setup.sh
 ```
 
-## Uninstall
+This **replaces `~/.claude/CLAUDE.md`** after backing it up to `~/.claude/backups/ces/`. Your other settings are kept. To choose a theme and the permissions for your stack, run `bash scripts/setup.sh --init`, which needs bash 4 or later.
 
-```bash
-bash scripts/uninstall.sh --dry-run    # preview
-bash scripts/uninstall.sh              # remove managed files
-bash scripts/uninstall.sh --restore    # restore the most recent backup instead
+Update with `git pull && bash scripts/setup.sh`. Remove it with `bash scripts/uninstall.sh`, or add `--dry-run` to preview. More in [installation](docs/installation.md).
+
+## Use
+
+```text
+@security review the password reset flow
+@reviewer check the staged diff
+/investigate-bug orders are charged twice when the webhook retries
+/safe-refactor src/billing to remove the duplicated tax rules
 ```
 
-Backups at `~/.claude/backups/ces/` are kept so you can always roll back manually.
+Claude Code already ships `/code-review`, `/security-review`, plan mode, and `/effort`. Use those when they cover the need. The full list is in [usage](docs/usage.md).
 
-## Agents
+## Does it help?
 
-```
-@security       — security audit of a module, endpoint, or flow
-@reviewer       — fresh-context review of a diff
-@performance    — slow endpoints, queries, jobs, memory
-@architect      — structure, coupling, change impact
-@test-quality   — whether tests would catch a real defect
-```
+What the evals of the **earlier, larger version** showed:
 
-## Workflows
+- On a single-file fixture, plain Claude and the configured version both found 6 of 6 planted vulnerabilities, with no false positives.
+- On a multi-file fixture, both found the individual flaws. One plain run in three connected two of them into an account takeover, and none of the configured runs did.
+- The configuration did make reports more uniform.
 
-Only you can start these. Claude does not see them until you type them.
+The samples are small. The current lean version **has not been evaluated**, so its case rests on costing less and on [Anthropic's guidance](docs/architecture.md#design-principles), not on a measured improvement.
 
-```
-/sec-audit           — full security audit
-/audit-module        — what is safe to change in a module
-/investigate-bug     — root cause, fix, and verification
-/safe-refactor       — refactor without changing behavior
-/pre-commit-review   — review the staged diff, then commit
-/ui-review           — review and improve an interface
-/mode                — how replies are written in this session
-/theme, /banner      — status line appearance
-```
+## Security
 
-Claude Code also ships `/code-review`, `/security-review`, `/simplify`, plan mode, and `/effort`. Prefer those when they cover the need.
+The hook and installer run on your machine, so read them first: [`hooks/`](hooks) and [`scripts/setup.sh`](scripts/setup.sh). Neither uses the network. The hook only warns, so keep [push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection) enabled as well. Report vulnerabilities [privately](SECURITY.md).
 
-## MCP servers
+## Documentation
 
-This repository does not bundle MCP servers, but the following are commonly useful alongside it:
-
-| Server | Use case |
-|--------|----------|
-| [Filesystem](https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem) | Read/write files outside the working directory |
-| [GitHub](https://github.com/modelcontextprotocol/servers/tree/main/src/github) | PR review, issues, CI status |
-| [Fetch](https://github.com/modelcontextprotocol/servers/tree/main/src/fetch) | Retrieve docs, specs, or changelogs from URLs |
-| [SQLite](https://github.com/modelcontextprotocol/servers/tree/main/src/sqlite) | Inspect local databases during debugging |
-
-Install any server with `claude mcp add` and it becomes available in every session. See [`docs/usage.md`](docs/usage.md) for integration notes.
-
-## Status line
-
-A compact status line showing that the system is active, plus the model, git branch, and
-context-window pressure:
-
-```
-◆ ces · Opus 5 · main · ▅▅▅░░ 45%
-```
-
-The bar shifts colour as context fills, so pressure is visible before a compaction surprises you.
-
-**Cost**: ~3.8ms per run, and it runs roughly once per turn. Claude Code triggers the status
-line on session start and on each new assistant message, debounced at 300ms, cancelling an
-in-flight run if a new trigger arrives — it is event-driven, not a render loop.
-
-Two deliberate choices keep it cheap:
-
-- **No `refreshInterval`.** Setting it would add a timed run every N seconds for data that only
-  changes between turns.
-- **No subprocesses.** The branch is read from `.git/HEAD` directly rather than by running
-  `git`, and the JSON is parsed with bash parameter expansion rather than `jq` or `python`.
-  One process per run instead of five or six.
-
-Every segment degrades independently: a missing field drops its segment rather than blanking
-the line, and the script exits 0 on any input, including malformed JSON. `NO_COLOR` is honoured.
-
-If you already have a `statusLine` configured, `setup.sh` leaves it alone and tells you how to
-switch.
-
-### Themes
-
-```bash
-bash ~/.claude/statusline/ces-statusline.sh --themes   # preview them all
-```
-
-| Theme | Look |
-|-------|------|
-| `ghost` | dark violet, escalating to hot magenta under pressure (default) |
-| `ember` | warm oranges and browns |
-| `matrix` | terminal green, yellow at the top end |
-| `ice` | cold blues |
-| `mono` | no hue — weight only |
-| `default` | the original blue-grey |
-
-Set one with `CES_THEME=matrix` in your shell, or change `THEME` near the top of the script.
-An unknown name falls back to `default` rather than breaking the line.
-
-Every theme escalates its bar colour with context pressure, whatever its hue — the signal has
-to survive the palette. Dim text stays legible on a dark background, which is why the deepest
-end of each ramp is avoided. Swap `GLYPH` for anything your font renders.
-
-### Banner
-
-`CES_BANNER=full` or `CES_BANNER=small` draws pixel art above the info line. The art has three
-tiers, and the model running the session picks one:
-
-| Tier | Skeleton | Holes | Pupil (working) | Set by |
-|------|----------|-------|------------------|--------|
-| 0 | theme palette | black | red | anything unmatched |
-| 1 | flat red | black | amber | `CES_HEAVY_MODELS` — default `opus` |
-| 2 | flat black | grey | cyan | `CES_APEX_MODELS` — default `fable` |
-
-```
-   ▄▄▄▄▄▄▄▄▄         █▄           ▄█         █▄           ▄█
- █████████████       ▀██▄▄▄▄▄▄▄▄▄██▀         ▀██▄▄▄▄▄▄▄▄▄██▀
-███████████████       █████████████           █████████████
-███████████████      ███████████████         ███████████████
-     tier 0              tier 1 (red)          tier 2 (black)
-```
-
-Tiers 1 and 2 each repaint the *whole* skeleton — dome, mass and horns alike — as one flat
-colour rather than the theme's own shaded bone tones: tier 1 to red, tier 2 to the true black
-its horns already used. No shading survives in either, deliberately — a multi-tone ramp only
-muddied the silhouette, and the form reads better carried entirely by the sockets, nasal
-cavity and tooth gaps punched through a flat field. Tier 2's holes move to a mid-grey (`238`)
-rather than true white or the skeleton's own black: white read as too harsh against the void,
-and black would vanish into it. Tier 1's holes stay true black — red against black needs no
-grey step to separate.
-
-Both repainted tiers also move the working-state pupil off red, which stops reading as a glow
-once the skeleton itself is red or black — each gets its own colour instead of sharing one:
-amber (`226`) at tier 1, cyan (`51`) at tier 2, picked to clear both that tier's skeleton and
-its holes rather than reuse a tone already in the palette there. Tier 0 is the only one that
-keeps the theme's palette and the red pupil. Only the banner repaints — the info line keeps
-the theme's text colours and stays legible at every tier.
-
-Both lists are **family substrings**, matched case-insensitively against the model's display
-name:
-
-```bash
-export CES_HEAVY_MODELS="opus"          # the defaults
-export CES_APEX_MODELS="fable"
-
-export CES_APEX_MODELS="fable titan"    # add a family: one word
-```
-
-Substrings rather than exact model ids is the deliberate part: `opus` keeps matching across
-`Opus 4.1`, `Opus 5`, `claude-opus-5` and whatever version comes next, so a release does not
-require an edit here. A model matching neither list — one you never listed, one that has been
-retired, or a payload with no model field at all — falls to tier 0. The check never fails
-closed and never blanks the line. Apex is tested first, so a model in both lists gets the
-heavier look.
-
-Only the crown row branches on tier, and the palette is resolved in one place before any escape
-code is built, so the skull stays defined once and the horns cannot drift out of alignment with
-it. Both sizes hold a fixed grid — 15 columns for `full`, 13 for `small` — which
-`ces-statusline.sh --test` enforces on every tier.
-
-Hide the banner with `/banner`, or `touch ~/.ces-no-banner`.
-
-## Hook
-
-`secret-scan.py` runs before `git commit` and warns if the staged diff contains credential-like patterns:
-
-- `password`, `secret`, `api_key`, `access_token`, `auth_token` assignments
-- AWS access keys (`AKIA...`, `ASIA...`)
-- Bearer tokens
-- GitHub personal access token prefixes (`ghp_`, `gho_`, …)
-
-The warning is non-blocking — it does not prevent the commit. Detection is tested against positive and negative fixtures in [`tests/hook-fixtures/`](tests/hook-fixtures/).
-
-## Project template
-
-```bash
-cp ~/claude-engineering-system/templates/project-CLAUDE.md ~/your-project/CLAUDE.md
-```
-
-Fill in the stack, architecture, and constraints for your project. The global `~/.claude/CLAUDE.md` loads automatically; the project file adds local context.
-
-## Measure, diagnose, test
-
-```bash
-bash scripts/doctor.sh           # health check — tools, drift, settings integrity
-bash scripts/measure-tokens.sh   # token cost of every file deployed
-bash scripts/test.sh             # full regression suite
-bash tests/test-hook.sh          # hook detection positives + negatives
-bash tests/test-frontmatter.sh   # agent and skill frontmatter validation
-```
-
-### Running an eval
-
-```bash
-# A/B the system against a blind fixture
-FIXTURE=$PWD/docs/eval/fixture-app bash scripts/eval-security.sh 5
-
-# Add a third condition to test a change before deploying it
-FIXTURE=$PWD/docs/eval/fixture-app \
-  bash scripts/eval-security.sh 5 --variant global/CLAUDE.md
-
-# Score
-bash scripts/score-eval.sh  docs/eval/runs/<timestamp>   # report discipline
-bash scripts/score-chain.sh docs/eval/runs/<timestamp>   # compound-chain detection
-```
-
-Runs execute concurrently, bounded by `CONCURRENCY` (default 3). Each run is an independent
-process with its own HOME and its own private copy of the fixture, so the only shared resource
-is the API — which is why the bound exists rather than dispatching everything at once. Set
-`CONCURRENCY=1` for serial execution.
-
-Completion lines arrive out of order; the output file names carry the mapping. Recall against
-the answer keys is scored by hand, deliberately — judging whether a report names a mechanism or
-hand-waves at a category does not automate reliably.
-
-## Docs
-
-- [`docs/token-budget.md`](docs/token-budget.md) — token cost per turn and net save/cost analysis
-- [`docs/installation.md`](docs/installation.md) — install, update, uninstall, WSL2 notes
-- [`docs/usage.md`](docs/usage.md) — agents, skills, hook, project setup
-- [`docs/architecture.md`](docs/architecture.md) — design decisions and component model
-- [`docs/configuration.md`](docs/configuration.md) — settings merge strategy and permissions
-- [`docs/troubleshooting.md`](docs/troubleshooting.md) — common errors and recovery
-- [`docs/development.md`](docs/development.md) — contributing, testing, conventions
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to propose changes
-- [`SECURITY.md`](SECURITY.md) — vulnerability reporting
-- [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- [Installation](docs/installation.md), [usage](docs/usage.md), [configuration](docs/configuration.md), [status line](docs/statusline.md), [troubleshooting](docs/troubleshooting.md)
+- [Architecture and design principles](docs/architecture.md), [token budget](docs/token-budget.md), [eval results](docs/eval/RESULTS.md)
+- [Contributing](CONTRIBUTING.md), [development](docs/development.md), [changelog](CHANGELOG.md)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). This is a personal project and is not affiliated with Anthropic.

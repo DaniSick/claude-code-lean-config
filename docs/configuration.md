@@ -1,99 +1,41 @@
 # Configuration
 
-## settings.json merge strategy
+## How `settings.json` is merged
 
-`setup.sh` merges two sections from `global/settings.json` into `~/.claude/settings.json`:
+`setup.sh` adds three things to `~/.claude/settings.json` and leaves every other key as it is:
 
-1. **`permissions.allow`** — additive merge: adds any entries from the reference that are not already present. Never removes entries that already exist, including manual additions.
+| Key | Rule |
+|-----|------|
+| `hooks` | Adds missing entries, matched by command. Never removes any. |
+| `statusLine` | Set only if you have none, or if the current one is from this repo. |
+| `permissions.allow` | Adds entries from the profiles you choose. Never removes any. |
 
-2. **`hooks`** — additive merge: adds hook entries from the reference that are not already present (identified by the command string). Never removes existing hooks.
-
-All other keys in `~/.claude/settings.json` — `theme`, `model`, `mcpServers`, or any other personal preferences — are preserved without modification.
-
-### Reference file
-
-`global/settings.json` is the source of truth for what this system manages. It contains only the two sections it manages:
-
-```json
-{
-  "permissions": {
-    "allow": [...]
-  },
-  "hooks": {
-    "PreToolUse": [...]
-  }
-}
-```
-
-Personal preferences (`theme`, `model`, etc.) belong only in `~/.claude/settings.json` and are not tracked in this repository.
+The source is [`global/settings.json`](../global/settings.json).
 
 ## Permissions
 
-The 16 default read-only permissions allow safe inspection commands without requiring approval:
+The base configuration adds none. Claude Code already runs read-only commands such as `ls`, `grep`, and `git status` in your working directories without asking ([permissions docs](https://code.claude.com/docs/en/permissions)).
 
-| Pattern | Permits |
-|---------|---------|
-| `Bash(git status)` | git status |
-| `Bash(git diff*)` | git diff with any arguments |
-| `Bash(git log*)` | git log with any arguments |
-| `Bash(git branch*)` | git branch listing |
-| `Bash(git remote*)` | git remote info |
-| `Bash(git show*)` | git show with any arguments |
-| `Bash(ls*)` | directory listings |
-| `Bash(find . *)` | find starting from current directory |
-| `Bash(grep *)` | grep searches |
-| `Bash(cat *)` | file content |
-| `Bash(head *)` | file head |
-| `Bash(tail *)` | file tail |
-| `Bash(wc *)` | word/line count |
-| `Bash(pwd)` | print working directory |
-| `Bash(echo *)` | echo |
-| `Bash(which *)` | binary lookup |
+Stack profiles add test, lint, and inspection commands:
 
-These patterns follow the Claude Code permission syntax: `Bash(command pattern)` where `*` is a wildcard.
-
-## Hook configuration
-
-The hook configuration added to `~/.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 ~/.claude/hooks/secret-scan.py",
-            "timeout": 5
-          }
-        ]
-      }
-    ]
-  }
-}
+```bash
+bash scripts/setup.sh --profile php-laravel,node
 ```
 
-The hook runs for every `Bash` tool invocation. The Python script exits silently (exit 0, no output) unless the command is `git commit` and the staged diff matches a credential pattern.
+Available: `php-laravel`, `node`, `python`, `go`, `rust`. Read the file in [`global/profiles/`](../global/profiles) before applying one, because test and build commands run code from the project. To add a profile, create a JSON file there with a `permissions.allow` list.
 
-## Settings precedence
+Take care with wildcards. `*` matches any text, so `Bash(git branch*)` also approves `git branch -D main`.
 
-Claude Code merges settings from multiple locations. From lowest to highest priority:
+## Hooks
 
-1. `~/.claude/settings.json` (global — managed here)
-2. `.claude/settings.json` in the project directory (project-level)
-3. `.claude/settings.local.json` (local overrides, not committed)
+| Event | Command | Purpose |
+|-------|---------|---------|
+| `PreToolUse` on Bash | `secret-scan.py` | Warns when a `git commit` may include a credential |
+| `PreToolUse` | `touch ~/.ces-working` | Lights the banner while Claude works |
+| `Stop` | `rm -f ~/.ces-working` | Turns it off |
 
-Permissions in project settings add to, not replace, global permissions.
+`secret-scan.py` reads the staged diff. If the same command also stages files, as in `git add . && git commit` or `git commit -am`, it reads the working tree too. It names the file and the kind of match, never the value. It does not block the commit.
 
-## Adding permissions
+## Personal rules
 
-To add a new global permission:
-
-1. Add the pattern to `global/settings.json` under `permissions.allow`
-2. Run `bash scripts/setup.sh`
-
-The new permission is added to `~/.claude/settings.json` without removing existing entries.
-
-To add a permission only for a specific project, add it to that project's `.claude/settings.json` instead.
+Add them between the `CES:PERSONAL` markers in `~/.claude/CLAUDE.md`. Updates preserve that block. Rules for a single project belong in that project's `CLAUDE.md`.

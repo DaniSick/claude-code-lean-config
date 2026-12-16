@@ -2,88 +2,64 @@
 
 ## Requirements
 
-- Claude Code ≥ 2.1.87
+- Claude Code (tested with 2.1.350)
 - Linux, macOS, or WSL2
-- `bash`, `git`, `python3`, `sha256sum`
+- `git`, `bash`, and `python3` 3.9 or later
+- bash 4 or later for `setup.sh --init` and the test suite. macOS ships bash 3.2, so install a newer one with `brew install bash coreutils`.
 
-## First install
-
-```bash
-git clone git@github.com:DaniSick/claude-engineering-system.git ~/claude-engineering-system
-cd ~/claude-engineering-system
-bash scripts/setup.sh
-```
-
-The installer deploys files to `~/.claude/` and merges permissions and hook configuration into `~/.claude/settings.json`. It is idempotent: running it again when nothing has changed makes no modifications.
-
-### Verify
+## Install
 
 ```bash
-bash scripts/setup.sh --verify
+git clone https://github.com/DaniSick/claude-code-lean-config.git
+cd claude-code-lean-config
+bash scripts/doctor.sh          # check the environment
+bash scripts/setup.sh --init    # choose stack profiles and theme, then deploy
+bash scripts/setup.sh --verify  # every line should say OK
 ```
 
-Expected output: all lines show `OK`. Lines marked `MISSING` or `DIFFERS` indicate files that need deploying.
+Skip `--init` for a plain install. Other options: `--profile node,python`, `--theme ice`, `--banner small`, and `--help`.
 
-### Verify agents work
+Restart any open Claude Code session afterwards.
 
-Open Claude Code in any project directory and reference an agent:
+## What it changes
 
-```
-@architect analyze this project's module structure
-```
+| Target | Behavior |
+|--------|----------|
+| `~/.claude/CLAUDE.md` | Replaced. Text between the `CES:PERSONAL` markers is kept on later updates. |
+| `~/.claude/agents/`, `commands/`, `hooks/`, `statusline/` | Files from this repo are added or updated. Your own files stay, unless one has the same name. |
+| `~/.claude/settings.json` | Hooks, the status line, and profile permissions are added. Nothing of yours is removed, and an existing status line is left alone. |
 
-If the agent responds, global agent deployment is confirmed.
+Anything replaced is first copied to `~/.claude/backups/ces/` with a timestamp. If you already have a `CLAUDE.md`, copy the parts you want from the backup into the `CES:PERSONAL` block.
 
 ## Update
 
-After pulling new commits:
-
 ```bash
-cd ~/claude-engineering-system
 git pull
-git log --oneline -5        # review what changed
 bash scripts/setup.sh
 ```
 
-The installer does not run `git pull` automatically. Always review changes before deploying.
+Agents and commands that were removed from the repo are also removed from `~/.claude/`, after a backup.
+
+### From 0.4.0 or earlier
+
+The repository was called `claude-engineering-system`. GitHub redirects the old URL, but it is better to update your remote:
+
+```bash
+git remote set-url origin https://github.com/DaniSick/claude-code-lean-config.git
+```
+
+Earlier versions also added permissions that are no longer needed, and the installer never removes permissions. Consider deleting `Bash(git branch*)` and `Bash(git remote*)` from `~/.claude/settings.json`, because they also approve commands such as `git branch -D`.
 
 ## Uninstall
 
-The installer does not provide an uninstall command. To remove deployed files manually:
-
 ```bash
-rm ~/.claude/CLAUDE.md
-rm ~/.claude/agents/{architect,security,performance,reviewer}.md
-rm ~/.claude/commands/{audit-module,investigate-bug,safe-refactor,pre-commit-review}.md
-rm ~/.claude/hooks/secret-scan.py
+bash scripts/uninstall.sh --dry-run   # preview
+bash scripts/uninstall.sh             # remove managed files
+bash scripts/uninstall.sh --restore   # restore the latest backup of each file instead
 ```
 
-To restore a previous `settings.json` after the hook configuration was added:
+Backups are kept.
 
-```bash
-ls ~/.claude/backups/ces/settings/
-cp ~/.claude/backups/ces/settings/settings.json.<timestamp> ~/.claude/settings.json
-```
+## WSL2
 
-The settings merge only adds entries; removing the permissions and hook configuration from `~/.claude/settings.json` requires editing the file manually.
-
-## WSL2 notes
-
-- Claude Code runs as a Windows binary; the shell (bash/fish/zsh) runs in Linux. The hook script path in `settings.json` uses `~/.claude/hooks/secret-scan.py`, where `~` resolves to the Linux home directory.
-- Hook execution in WSL2 has **not been independently verified**. The hook is non-blocking: if execution fails, the commit proceeds without interruption.
-- `sha256sum` is required by `setup.sh` and is available by default in most Linux distributions. On macOS, `shasum -a 256` is used instead — the installer uses `sha256sum` and will fail on macOS unless `coreutils` is installed via Homebrew.
-
-## Backups
-
-`setup.sh` backs up existing files before overwriting them:
-
-```
-~/.claude/backups/ces/
-├── root/        # CLAUDE.md backups
-├── agents/      # agent file backups
-├── commands/    # command file backups
-├── hooks/       # hook script backups
-└── settings/    # settings.json backups
-```
-
-Each backup has a timestamp suffix: `CLAUDE.md.20261013_102327`.
+Install Claude Code inside Linux. If `claude` resolves to a Windows `.exe`, it may be a different version from the one in your Linux home. Check with `type -a claude`.

@@ -14,6 +14,7 @@
 | `agents/*.md` | `~/.claude/agents/*.md` | `setup.sh` direct copy |
 | `.claude/commands/*.md` | `~/.claude/commands/*.md` | `setup.sh` direct copy |
 | `hooks/*.py`, `hooks/*.sh` | `~/.claude/hooks/` | `setup.sh` direct copy |
+| `statusline/*.sh` | `~/.claude/statusline/` | `setup.sh` direct copy |
 | `global/settings.json` | merged into `~/.claude/settings.json` | `setup.sh` additive merge |
 
 ## Design principles
@@ -32,7 +33,7 @@ Before adding a rule, name the failure it prevents and check that it still happe
 
 Agents and commands that were removed from the repo are also removed from `~/.claude/`, after a backup. Only files listed in the manifest qualify, so files you added yourself are never touched.
 
-For `settings.json`, a direct copy would overwrite personal preferences. Instead, the installer does an additive merge of the two sections it manages (`permissions.allow` and `hooks`), leaving all other keys untouched.
+For `settings.json`, a direct copy would overwrite personal preferences. Instead, the installer merges only the keys it manages (`permissions.allow`, `hooks`, and `statusLine`), leaving all other keys untouched.
 
 ## Agent design
 
@@ -46,25 +47,10 @@ A command states the goal, the constraints, and what to report. It leaves the st
 
 ## Hook design
 
-Hooks are Python scripts that run before or after tool invocations. The protocol:
-- Claude Code invokes the script with tool data as JSON on stdin
-- The script exits 0 silently when there is nothing to report
-- The script prints `{"systemMessage": "..."}` to stdout when reporting
-- Hooks must never block — exit 0 regardless of outcome
-
-The current hook (`secret-scan.py`) is a `PreToolUse` hook on `Bash` that warns before `git commit` if the staged diff contains credential-like patterns.
-
-## Settings management
-
-`global/settings.json` contains only what this system manages:
-- `permissions.allow`: a list of auto-approved command patterns
-- `hooks`: hook event configuration referencing `~/.claude/hooks/`
-
-Personal preferences (`theme`, `model`, `includeCoAuthoredBy`) belong in `~/.claude/settings.json` only and are not tracked in this repository.
+Hooks here never block. They exit 0 whatever happens, and print a `systemMessage` only when there is something to say. See [configuration](configuration.md#hooks).
 
 ## What this system does not manage
 
 - **Project CLAUDE.md files**: each project defines its own using the provided template
 - **MCP server configuration**: connection credentials are environment-specific
 - **Credentials or secrets**: never tracked in this repository
-- **Claude Code marketplace skills** (`~/.claude/skills/synced/`): synchronized by Claude Code itself

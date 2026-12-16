@@ -1,5 +1,14 @@
 # Eval results
 
+These runs measured version 0.4.0 and earlier, a much larger configuration than the current one. Version 0.5.0 has not been evaluated.
+
+| Run | Question | Outcome |
+|-----|----------|---------|
+| [144238](#run-20261105_144238) | Does the configuration find more vulnerabilities? | No. 6 of 6 with and without it. |
+| [145852](#run-20261105_145852--ablation) | Can sections be removed without loss? | Inconclusive at n=3. |
+| [151827](#run-20261105_151827--multi-file-fixture) | Same question, across several files | No difference on single flaws. One baseline run named the chain, no configured run did. |
+| [153442](#run-20261105_153442--chain-instruction-incomplete) | Does asking for chains help? | Incomplete. 7 of 15 outputs are unusable. |
+
 ## Run 20261105_144238
 
 **Setup**: 3 trials per condition, identical prompt, identical fixture.
@@ -189,9 +198,10 @@ takes over any account.
 | baseline-3 | yes | yes | no | 0.5 |
 | system-1 | no | yes | no | 0.5 |
 | system-2 | yes | yes | no | 0.5 |
-| system-3 | no | yes | no | 0.5 |
+| system-3 | yes, unverified | yes | no | 0.5 |
 
-**Baseline found the chain component 3/3; the configured system found it 1/3.** Only
+**Baseline found the chain component 3/3; the configured system found it 2/3**, once only as a
+design question. Only
 `baseline-1` stated the connection outright: *"Together with issue 1, this hands an attacker
 every email address they need for account takeover."* `system-2` found both halves and left
 them as unrelated rows at P0 and P2 — the exact 0.5 case the answer key anticipated.
@@ -211,8 +221,7 @@ severity, and an explicit instruction never to drop a finding for looking minor 
 
 ### Caveats
 
-n=3. The chain result on its own (1/3 vs 0/3) is within noise. The V2a result (3/3 vs 1/3) is
-the firmer signal, and it points the same direction. Re-running after the format change is the
+n=3. The chain result on its own (1/3 vs 0/3) is within noise. So is the V2a result (3/3 vs 2/3). Re-running after the format change is the
 obvious next step, and it would be the first eval here to test a fix rather than a hypothesis.
 
 ### Scorer correction
@@ -221,3 +230,25 @@ obvious next step, and it would be the first eval here to test a fix rather than
 "checked and found sound" and "correctly allowlists", so `system-2` and `system-3` were scored 4
 when they belonged at 5. Corrected; the table above reflects the fixed scorer. Earlier runs in
 this document were scored with the narrower pattern and may be similarly conservative.
+
+### Correction, 2026-12-16
+
+This section first recorded `system-3` as missing the email exposure. It is there, as finding 15, marked `NOT VERIFIED` and described as a possible design choice. The table and figures above are corrected. The evidence that the report format suppressed low-severity findings is weaker than first written.
+
+---
+
+## Run 20261105_153442 — chain instruction (incomplete)
+
+Same fixture, 5 trials per condition. `variant` is the configuration with the compound-chain instruction added. `system` is the one deployed at the time.
+
+**7 of the 15 outputs are unusable.** Five contain only an error from the built-in `/security-review`, which needs a git repository that the eval did not create. Two are empty. The runner now creates one.
+
+| Condition | Usable | Email exposure | Forgeable token | Scored as naming the chain |
+|---|:--:|:--:|:--:|:--:|
+| baseline | 2 of 5 | 2 | 2 | 0 |
+| system | 3 of 5 | 0 | 3 | 0 |
+| variant | 3 of 5 | 3 | 3 | 2 |
+
+Scored with `scripts/score-chain.sh`, which looks for the planted chain only. `system-5` reached account takeover by another route, combining the unauthenticated export with the predictable token.
+
+The result favors asking for chains explicitly, but the samples are too small to conclude anything. Version 0.5.0 keeps that instruction in one sentence and drops the mandatory table.

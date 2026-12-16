@@ -7,6 +7,7 @@ bash scripts/test.sh
 ```
 
 Tests cover:
+
 - JSON validity of all JSON files
 - Frontmatter requirements for agents and commands
 - No hardcoded credentials in tracked files
@@ -27,7 +28,7 @@ disallowedTools: Edit, Write, NotebookEdit
 Goal, what is easy to miss, and what to report.
 ```
 
-2. Run `bash scripts/setup.sh` to deploy to `~/.claude/agents/`.
+1. Run `bash scripts/setup.sh` to deploy to `~/.claude/agents/`.
 
 Agents in this repo analyze and report. Disable the editing tools in frontmatter and leave Bash available for tests.
 
@@ -45,7 +46,7 @@ disable-model-invocation: true
 Goal with $ARGUMENTS, constraints, and what to report.
 ```
 
-2. Run `bash scripts/setup.sh` to deploy to `~/.claude/commands/`.
+1. Run `bash scripts/setup.sh` to deploy to `~/.claude/commands/`.
 
 ## Adding a hook
 
@@ -61,6 +62,7 @@ Goal with $ARGUMENTS, constraints, and what to report.
 3. Run `bash scripts/setup.sh` to deploy the script to `~/.claude/hooks/` and merge the configuration into `~/.claude/settings.json`.
 
 Hook input format (JSON on stdin):
+
 ```json
 {
   "tool_name": "Bash",
@@ -70,15 +72,11 @@ Hook input format (JSON on stdin):
 }
 ```
 
-## Adding permissions
-
-Add the pattern to `global/settings.json` under `permissions.allow`, then run `bash scripts/setup.sh`. The merge is additive — existing permissions are never removed.
-
 ## Conventions
 
 - **Commit messages**: conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`)
 - **Agents and skills**: goals, constraints, and what to report, not step-by-step procedures
-- **Frontmatter**: quote any value that contains `: `, which is invalid YAML otherwise
+- **Frontmatter**: quote any value that contains `:`, which is invalid YAML otherwise
 - **`global/CLAUDE.md`**: before adding a line, confirm that Claude gets it wrong without it
 - **Hooks**: always non-blocking (exit 0, warning only); graceful failure on any exception
 - **Settings reference**: `global/settings.json` contains only what this system manages — no personal preferences

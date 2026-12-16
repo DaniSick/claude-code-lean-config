@@ -36,6 +36,6 @@ bash scripts/setup.sh --verify
 
 - [ ] I ran `bash scripts/test.sh` and it passed.
 - [ ] I updated `CHANGELOG.md` under `## [Unreleased]`.
-- [ ] I did not add dependencies beyond `bash`, `git`, `python3`, `sha256sum`, `jq`.
+- [ ] I did not add dependencies beyond `bash`, `git`, `python3`.
 - [ ] I did not commit secrets, tokens, or `.env` files.
 - [ ] The change preserves the user's own `~/.claude/settings.json` keys.
