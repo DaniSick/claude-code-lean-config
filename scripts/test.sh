@@ -542,13 +542,13 @@ else
     for variant in full small; do
         axes=$(echo '{"context_window":{"used_percentage":40}}' \
                | CES_BANNER="$variant" NO_COLOR=1 bash "$SL" 2>/dev/null \
-               | sed '$d' \
-               | awk '{
-                     line = $0
-                     lead = match(line, /[^ ]/) - 1
-                     body = line; sub(/^ +/, "", body)
-                     print lead * 2 + length(body)
-                 }' | sort -u)
+               | python3 -c '
+import sys
+# Decode explicitly: awk on macOS counts bytes, which breaks on block characters.
+rows = sys.stdin.buffer.read().decode("utf-8").splitlines()[:-1]
+for axis in sorted({(len(r) - len(r.lstrip(" "))) * 2 + len(r.lstrip(" ")) for r in rows}):
+    print(axis)
+')
         count=$(printf '%s\n' "$axes" | grep -c . || true)
         if [[ "$count" -ne 1 ]]; then
             fail "statusline/banner-axis" \
