@@ -133,7 +133,7 @@ if [[ ! -d "$CLAUDE_DIR" ]]; then
     fail "deployment" "${CLAUDE_DIR} not found — is Claude Code installed?"
 else
     verify_out=$(bash "${REPO_DIR}/scripts/setup.sh" --verify 2>&1)
-    if echo "$verify_out" | grep -q 'MISSING\|DIFFERS\|RETIRED'; then
+    if grep -q 'MISSING\|DIFFERS\|RETIRED' <<< "$verify_out"; then
         fail "deployment" "files out of sync — run: bash scripts/setup.sh"
         echo "$verify_out" | grep 'MISSING\|DIFFERS\|RETIRED' | sed 's/^/    /'
     else
