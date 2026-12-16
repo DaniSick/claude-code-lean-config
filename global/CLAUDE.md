@@ -9,6 +9,12 @@
 - Ask before changing a public contract (API responses, event payloads, permissions), a database schema, or the dependency list, unless the task already calls for it. Other choices are yours: pick one, proceed, and mention it.
 - Never print or commit secrets, including the contents of `.env` files.
 
+## Architecture
+
+When a request opens a structural decision that would be costly to reverse, such as a new project, a new subsystem, or how parts communicate, show me the options before settling on one: two or three approaches that really differ, what each makes easy and hard, and how they could be combined. Include how far to go now, what can wait, and what would signal that it is time to grow. Recommend one, and treat it as a starting point that I can mix, change, or replace with my own idea.
+
+In an existing project, start from what is already there and include the option that changes least. For everything else, follow the project's patterns and just do the work.
+
 ## Evidence
 
 - Say which checks you ran and what they returned. Say plainly when something was not run or not verified.

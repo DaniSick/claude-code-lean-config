@@ -14,13 +14,13 @@ What this configuration adds to the context, and how to measure it.
 
 ## Current measurements
 
-| Surface | 0.4.0 | 0.5.0 |
+| Surface | 0.4.0 | Now |
 |---------|------:|------:|
-| `global/CLAUDE.md` | 4,532 | 600 |
+| `global/CLAUDE.md` | 4,532 | 793 |
 | Agent and command descriptions | 956 | 194 |
-| **Always in context** | **5,488** | **794** |
+| **Always in context** | **5,488** | **987** |
 | Mean agent body | 1,654 | 389 |
-| Mean command body | 830 | 255 |
+| Mean command body | 830 | 270 |
 
 Measured 2026-12-16 with `bash scripts/measure-tokens.sh`, using its characters / 3.5 estimate. Run `/context` in a session for what Claude Code really loaded.
 
@@ -37,4 +37,4 @@ The fixed footprint is the small part. Most tokens go to what a session does:
 
 ## Not measured
 
-Total session cost has not been compared between 0.4.0 and 0.5.0. The table shows the footprint, not the cost of completing a task.
+Total session cost has not been compared between 0.4.0 and later versions. The table shows the footprint, not the cost of completing a task.

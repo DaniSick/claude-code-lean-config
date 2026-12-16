@@ -18,6 +18,7 @@ Use an agent when you want an unbiased second look, when work can run in paralle
 
 | Command | Purpose |
 |---------|---------|
+| `/architecture [idea]` | Explore architecture and scope options before building |
 | `/sec-audit [path]` | Full security audit |
 | `/audit-module [path]` | What is safe to change in a module |
 | `/investigate-bug [symptom]` | Root cause, fix, and verification |

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Architecture guidance in `global/CLAUDE.md`: for structural decisions that are costly to reverse, Claude shows approaches that differ, how they combine, and how they grow, then recommends one. Nothing is mandatory. Cost: about 193 tokens per session.
+- `/architecture` explores those options in depth, for a new or an existing project.
+
+Checked informally with one run per prompt, before and after. On a new project and on an existing one, Claude went from a single design to three combinable options with growth signals, at similar length. A small edit was still answered with only a diff.
+
 ## [0.5.0] — 2026-12-16
 
 **Renamed from `claude-engineering-system` to `claude-code-lean-config`.** GitHub redirects the old URL. The `CES_*` variables, the `CES:PERSONAL` markers, and the backup path keep their names, so existing installs keep working.
