@@ -22,7 +22,7 @@ export HOME="$(mktemp -d)" && mkdir "$HOME/.claude"
 ## Pull requests
 
 - One concern per pull request, with a [conventional commit](https://www.conventionalcommits.org/) title.
-- CI must pass.
+- CI must pass. It also runs on every branch you push, so you can check before opening one.
 - The installer must keep the user's own settings and files.
 - For a prompt change, include an example of the output before and after.
 - Pin GitHub Actions to a commit SHA. Dependabot keeps them current.

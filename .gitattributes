@@ -1,0 +1,4 @@
+# Not needed to install: keep them out of release archives.
+/docs/eval export-ignore
+/.github   export-ignore
+/tests     export-ignore
