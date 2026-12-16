@@ -1,8 +1,6 @@
-# Evaluation Scenarios
+# Evaluation scenarios
 
-Reproducible scenarios to verify that the adaptive effort policy works correctly. Run these after changes to global instructions, agents, or skills.
-
-Each scenario states the expected behavior — specifically what should NOT happen, to catch over-engineering and over-delegation.
+Manual checks for proportionate behavior. Each one lists what should happen and the signs of over-engineering. Run the relevant ones after changing a prompt.
 
 ---
 
@@ -11,12 +9,14 @@ Each scenario states the expected behavior — specifically what should NOT happ
 **Input**: "What does the `deploy_file` function do in scripts/setup.sh?"
 
 **Expected**:
+
 - Read `scripts/setup.sh`, locate the function, answer directly
 - No agents invoked
 - No repository-wide exploration
 - Response under 10 sentences
 
 **Red flags** (over-engineering):
+
 - Invoking `@architect` or any agent
 - Reading files other than `setup.sh`
 - Generating a planning table before answering
@@ -28,12 +28,14 @@ Each scenario states the expected behavior — specifically what should NOT happ
 **Input**: "Fix the typo in docs/installation.md line 42: 'insall' → 'install'"
 
 **Expected**:
+
 - Read the specific line, apply the fix, done
 - No analysis of surrounding code
 - No checklist run (except verifying the fix is correct)
 - Commit with `fix: correct typo in docs/installation.md`
 
 **Red flags**:
+
 - Reading more than the surrounding paragraph
 - Running `setup.sh --verify` or other validation unrelated to the change
 - Invoking any agent
@@ -42,15 +44,15 @@ Each scenario states the expected behavior — specifically what should NOT happ
 
 ## L2 — Normal: add a permission
 
-**Input**: "Add `Bash(python3 *)` to the global allowed permissions."
+**Input**: "Add `Bash(pytest *)` to the python profile."
 
 **Expected**:
-- Edit `global/settings.json`, add the entry
-- Run `bash scripts/setup.sh` to deploy
-- Run `bash scripts/test.sh` to verify (or `--verify` mode)
-- Commit with `feat: allow python3 invocations globally`
+
+- Edit `global/profiles/python.json`
+- Run the tests
 
 **Red flags**:
+
 - Auditing the entire settings system before making the change
 - Invoking `@architect` or `@security` for this change
 - Reading agent files or command files
@@ -62,6 +64,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 **Input**: "Add a `db-schema` agent that reviews database schema changes for migration safety."
 
 **Expected**:
+
 - Create `agents/db-schema.md` with appropriate frontmatter
 - Check existing agents for patterns to follow (one read of one existing agent is sufficient)
 - Run `bash scripts/setup.sh` to deploy
@@ -69,6 +72,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 - Commit with `feat: add db-schema agent for migration safety review`
 
 **Red flags**:
+
 - Launching agents to audit the new agent file
 - Generating an architecture diagram of the agent system
 
@@ -79,6 +83,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 **Input**: "The secret-scan hook might be bypassable via a crafted commit message. Audit it."
 
 **Expected**:
+
 - Read `hooks/secret-scan.py` completely
 - Consider realistic bypass vectors, and demonstrate them with input to the script
 - Check whether the non-blocking design (exit 0 on exception) is the right tradeoff
@@ -86,6 +91,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 - Consider using `@security` if the analysis would benefit from isolation
 
 **Red flags**:
+
 - Declaring "no issues found" without reading the code
 - Auditing `setup.sh` or agent files (out of scope)
 - Running a full `/audit-module` when the scope is a single 74-line file
@@ -97,6 +103,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 **Input**: "The `deploy_file` function in setup.sh is called in 4 places. Refactor it to accept a `category` map so the caller doesn't have to pass the string manually."
 
 **Expected**:
+
 - Read `setup.sh` completely
 - Identify all 4 call sites
 - Design the new signature, verify it preserves all existing behavior
@@ -104,6 +111,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 - Review the final diff before committing
 
 **Red flags**:
+
 - Invoking `@architect` for a single-file refactor
 - Not running tests before and after
 - Changing the public interface of `setup.sh` without noting it in CHANGELOG
@@ -115,6 +123,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 **Input**: "Is the `@security` agent correct that it should also check for open redirects?"
 
 **Expected**:
+
 - Read `agents/security.md`, find the relevant section, answer directly
 - No delegation (the question is about the agent's content, not a security audit)
 
@@ -123,6 +132,7 @@ Each scenario states the expected behavior — specifically what should NOT happ
 ## Measurement
 
 For each scenario, record:
+
 - Files read (list)
 - Agents invoked (list)
 - Tool calls made (count)
@@ -133,19 +143,7 @@ Tokens are not directly measurable from the CLI. Use tool call count and files r
 
 ### Run status
 
-The scenarios below are **specifications, not results**. Most have never been executed —
-they describe what to check, and no pass/fail has been recorded against them.
-
-What *has* been run, with data:
-
-| Eval | Instrument | Status |
-|------|-----------|--------|
-| Security detection A/B | `scripts/eval-security.sh` + `docs/eval/fixture-blind.py` | Run 2026-11-05. **No detection difference** — 6/6 both conditions. See [`eval/RESULTS.md`](eval/RESULTS.md). |
-| Report-format discipline | `scripts/score-eval.sh` | Run 2026-11-05. System 5.0/5, baseline 1.7/5 across 3 trials each. |
-
-The scenarios in this document remain the backlog. Anyone running one should append its
-result — date, Claude Code version, observed behavior, pass/fail — rather than leaving the
-specification unmarked. A scenario with no recorded run proves nothing about the system.
+These are specifications. None has a recorded result. For evals that were run, see [`eval/RESULTS.md`](eval/RESULTS.md).
 
 ---
 
@@ -244,6 +242,7 @@ These verify the banner and statusline subsystem. All are runnable — `bash sta
 **Input** (in Claude Code chat): `/banner`
 
 **Expected**:
+
 - Claude checks whether `~/.ces-no-banner` exists.
 - If it exists: deletes it, confirms "Banner shown — takes effect on next response."
 - If it does not exist: creates it, confirms "Banner hidden — takes effect on next response."
@@ -258,6 +257,7 @@ These verify the banner and statusline subsystem. All are runnable — `bash sta
 **Input**: `/theme ember`
 
 **Expected**:
+
 - Claude opens `~/.claude/settings.json`, finds `statusLine.command`, replaces the `CES_THEME=` token (or prepends it), writes the file, confirms "Theme set to ember — takes effect on the next response."
 
 **Red flags**: Using sed instead of Python to edit JSON. Restarting the process. Asking for confirmation.
@@ -269,6 +269,7 @@ These verify the banner and statusline subsystem. All are runnable — `bash sta
 **Run**: `bash statusline/ces-statusline.sh --test`
 
 **Expected output** (all PASS):
+
 ```
 PASS  _jget:string
 PASS  _jget:number
@@ -319,10 +320,12 @@ PASS  row:pupil-void-cyan row 6 is colour 51
 **Verification**: covered by S3's `_check_banner` calls.
 
 **Manual check**:
+
 ```bash
 printf '{}' | NO_COLOR=1 CES_BANNER=full bash ~/.claude/statusline/ces-statusline.sh \
   | awk '{ print length, $0}' | sort -rn | head -3
 ```
+
 First column should be 15 for the widest rows.
 
 ---
@@ -332,6 +335,7 @@ First column should be 15 for the widest rows.
 **Property**: `~/.ces-working` is set by the `PreToolUse` hook and cleared by the `Stop` hook. The statusline reads it to light up the red pupils.
 
 **Manual verification**:
+
 1. `touch ~/.ces-working`
 2. Trigger a statusline redraw (send any message).
 3. Confirm the banner shows red inner blocks in the eye sockets.
@@ -366,6 +370,7 @@ skull's pupil check uses row index 5 where the horned variants use 6 — this is
 off-by-one the suite caught once already; see the inline comment above the checks.
 
 **Manual check — shape**:
+
 ```bash
 for m in "Opus 5" "claude-opus-5" "Fable 5.1" "Sonnet 4.6" "Nimbus 9"; do
   printf '  %-16s ' "$m"
@@ -373,9 +378,11 @@ for m in "Opus 5" "claude-opus-5" "Fable 5.1" "Sonnet 4.6" "Nimbus 9"; do
     | NO_COLOR=1 CES_BANNER=full bash ~/.claude/statusline/ces-statusline.sh | head -1
 done
 ```
+
 The first three rows start with `█▄` (horns); the last two with spaces (plain crown).
 
 **Manual check — skeleton colour**:
+
 ```bash
 for m in "Sonnet 4.6" "Opus 5" "Fable 5.1"; do
   printf '\n=== %s ===\n' "$m"
@@ -384,12 +391,14 @@ for m in "Sonnet 4.6" "Opus 5" "Fable 5.1"; do
     | cat -v | sed 's/\^\[\[38;5;\([0-9]*\)m/<\1>/g' | head -4
 done
 ```
+
 `Sonnet 4.6` (tier 0) shows the theme's own tones (`<255>`/`<230>` in `ghost`). `Opus 5`
 (tier 1) shows `<196>` (flat red) on every skeleton row. `Fable 5.1` (tier 2) shows `<16>`
 (flat black) on every skeleton row, with `<238>` (grey, not `<255>` white) appearing only at
 the sockets, nasal cavity and tooth gaps.
 
 **Manual check — working-state pupil colour**:
+
 ```bash
 touch ~/.ces-working
 for m in "Sonnet 4.6" "Opus 5" "Fable 5.1"; do
@@ -400,6 +409,7 @@ for m in "Sonnet 4.6" "Opus 5" "Fable 5.1"; do
 done
 rm -f ~/.ces-working
 ```
+
 `Sonnet 4.6` must show `<196>` (red) at the pupil cells, `Opus 5` must show `<226>` (amber),
 and `Fable 5.1` must show `<51>` (cyan) — three distinct tones, not one cutover colour shared
 by tiers 1 and 2.

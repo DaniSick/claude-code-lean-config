@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup.sh — Deploy claude-engineering-system to ~/.claude/
+# setup.sh — Deploy claude-code-lean-config to ~/.claude/
 #
 # Usage:
 #   bash scripts/setup.sh          # deploy all components
@@ -245,7 +245,7 @@ fi
 
 # ── Preflight ─────────────────────────────────────────────────────────────────
 
-[[ -f "${REPO_DIR}/global/CLAUDE.md" ]] || err "Not a claude-engineering-system repo: ${REPO_DIR}"
+[[ -f "${REPO_DIR}/global/CLAUDE.md" ]] || err "Not a claude-code-lean-config repo: ${REPO_DIR}"
 [[ -d "${CLAUDE_DIR}" ]] || err "${CLAUDE_DIR} not found. Is Claude Code installed?"
 command -v python3 &>/dev/null || err "python3 is required for settings merge"
 

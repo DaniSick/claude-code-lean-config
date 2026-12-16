@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ces-statusline.sh — status line for claude-engineering-system.
+# ces-statusline.sh — status line for claude-code-lean-config.
 #
 # Design constraint: spawn nothing. No jq, no python, no git, no sed, no date.
 # Every value comes from the stdin JSON or from bash builtins, so a run costs

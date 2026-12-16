@@ -74,6 +74,12 @@ else
     log "fixture: $(basename "$FIXTURE") (single file)"
 fi
 
+# Claude Code may answer with its own /security-review, which needs a git repo.
+# Without this, 5 of the 15 runs in 20261105_153442 returned only that error.
+git -C "$TARGET" init -q
+git -C "$TARGET" add -A
+git -C "$TARGET" -c user.name=eval -c user.email=eval@example.com commit -q -m "initial"
+
 mkdir -p "$RUN_DIR"
 
 log "trials per condition: ${TRIALS}"

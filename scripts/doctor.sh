@@ -175,7 +175,7 @@ for line in """${CHECKS[@]+${CHECKS[@]}}""".split("\n"):
 print(json.dumps({"hard_failures": ${HARD_FAILS}, "soft_failures": ${SOFT_FAILS}, "checks": checks}, indent=2))
 PY
 else
-    echo "[doctor] Claude Engineering System health check"
+    echo "[doctor] Lean Claude Code Config health check"
     echo "[doctor] repo: ${REPO_DIR}"
     echo "[doctor] target: ${CLAUDE_DIR}"
     echo

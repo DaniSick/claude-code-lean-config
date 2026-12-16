@@ -6,28 +6,39 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Test on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install shellcheck
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y shellcheck
 
-      - name: Install shellcheck (macOS)
+      # The test suite needs bash 4+ and GNU timeout; macOS ships neither.
+      - name: Install tools (macOS)
         if: runner.os == 'macOS'
-        run: brew install shellcheck
+        run: brew install shellcheck bash coreutils
 
       - name: Shellcheck
         run: |
-          shellcheck -S warning scripts/setup.sh scripts/doctor.sh scripts/uninstall.sh scripts/test.sh tests/*.sh
+          shellcheck -S warning scripts/*.sh tests/*.sh statusline/*.sh
 
       - name: Prepare a stub ~/.claude so setup.sh can target it
         run: |
@@ -67,9 +78,12 @@ jobs:
   lint-markdown:
     name: Lint markdown
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: DavidAnson/markdownlint-cli2-action@v16
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: |
             *.md

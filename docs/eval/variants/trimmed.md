@@ -148,6 +148,7 @@ Structure findings as a table:
 |---|---------|---------------------|--------|----------|--------------|------|
 
 Label each finding:
+
 - `CONFIRMED` — verified by reading the code
 - `HYPOTHESIS` — plausible but not yet traced
 - `NOT VERIFIED` — requires additional investigation

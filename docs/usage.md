@@ -47,7 +47,7 @@ The hook must be deployed (`bash scripts/setup.sh`) and the hook configuration m
 Copy the template to a project and fill in the details:
 
 ```bash
-cp ~/claude-engineering-system/templates/project-CLAUDE.md ~/your-project/CLAUDE.md
+cp ~/claude-code-lean-config/templates/project-CLAUDE.md ~/your-project/CLAUDE.md
 ```
 
 Fill in only what Claude could not find by reading the repository: commands that are not obvious, decisions and their reasons, and places where the code misleads. Keep it under 200 lines. Put procedures in a project skill, and rules for one part of the code in `.claude/rules/` with a `paths` field.
