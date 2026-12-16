@@ -72,6 +72,38 @@ Hook input format (JSON on stdin):
 }
 ```
 
+## CI and releases
+
+| When | What runs |
+|------|-----------|
+| Push to any branch | Tests on Linux and macOS, shellcheck, markdown lint |
+| Pull request to `main` | The same on the merged result, plus CodeQL, dependency review, and the title check |
+| Merge to `main` | Tests and CodeQL. `main` accepts only a linear history with the required checks passing. |
+| Tag `vX.Y.Z` | Tests, package, install from the package, attestation, GitHub release |
+| Weekly | CodeQL, and Dependabot updates for GitHub Actions |
+
+Branch names follow the commit types: `feat/...`, `fix/...`, `docs/...`, `ci/...`.
+
+### Publish a release
+
+1. In a pull request, rename `[Unreleased]` in `CHANGELOG.md` to the new version and add an empty `[Unreleased]` above it.
+2. After the merge, tag `main`:
+
+```bash
+git checkout main && git pull
+git tag -a v0.6.0 -m "v0.6.0" && git push origin v0.6.0
+```
+
+The release fails if the changelog has no section for that version. Published tags cannot be moved or deleted.
+
+### Verify a release
+
+```bash
+gh attestation verify claude-code-lean-config-0.6.0.tar.gz --repo DaniSick/claude-code-lean-config
+```
+
+This confirms that the archive was built by this repository's workflow.
+
 ## Conventions
 
 - **Commit messages**: conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`)
@@ -94,6 +126,7 @@ templates/          project CLAUDE.md template
 scripts/
   setup.sh          idempotent installer
   test.sh           regression tests
+  package.sh        release archive, checksum, and notes
 docs/               user-facing documentation
 CHANGELOG.md        version history
 ```

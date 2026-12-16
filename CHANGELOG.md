@@ -4,8 +4,13 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-16
+
 ### Added
 
+- CI runs on every branch, not only `main` and pull requests.
+- Pull requests are checked for a conventional title and for vulnerable dependencies.
+- Pushing a version tag publishes a release with notes from this file, a checksum, and a signed [build attestation](docs/development.md#verify-a-release).
 - Architecture guidance in `global/CLAUDE.md`: for structural decisions that are costly to reverse, Claude shows approaches that differ, how they combine, and how they grow, then recommends one. Nothing is mandatory. Cost: about 193 tokens per session.
 - `/architecture` explores those options in depth, for a new or an existing project.
 

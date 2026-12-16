@@ -1,16 +1,19 @@
 name: CI
 
+# Every branch is tested on push, before a pull request exists. Pull requests
+# are tested again as merged with main. Dependabot branches only need the latter.
 on:
   push:
-    branches: [main]
+    branches: ["**", "!dependabot/**"]
   pull_request:
     branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
