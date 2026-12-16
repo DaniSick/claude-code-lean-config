@@ -1,5 +1,6 @@
 ---
-description: Toggle the CES statusline banner on or off. Usage: /banner — flips the current state and reports it.
+description: Toggle the statusline banner on or off
+disable-model-invocation: true
 ---
 
 # Banner Toggle

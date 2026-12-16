@@ -52,6 +52,19 @@ for name in sorted(os.listdir(os.path.join(repo, ".claude/commands"))):
     if name.endswith(".md"):
         items.append(measure(os.path.join(repo, ".claude/commands", name), "skill"))
 
+def listing(item):
+    """Name + description, which Claude Code lists in every session.
+
+    disable-model-invocation removes a command from that listing.
+    """
+    with open(os.path.join(repo, item["path"]), encoding="utf-8") as f:
+        fm = f.read().split("---")[1]
+    if "disable-model-invocation: true" in fm:
+        return 0
+    desc = next((l for l in fm.splitlines() if l.startswith("description:")), "")
+    return tokens(os.path.basename(item["path"])[:-3] + desc[len("description:"):])
+
+listing_tokens = sum(listing(i) for i in items if i["category"] != "permanent")
 permanent = sum(i["tokens"] for i in items if i["category"] == "permanent")
 agents = [i for i in items if i["category"] == "agent"]
 skills = [i for i in items if i["category"] == "skill"]
@@ -59,6 +72,7 @@ skills = [i for i in items if i["category"] == "skill"]
 summary = {
     "method": method,
     "permanent_per_turn_tokens": permanent,
+    "listing_tokens": listing_tokens,
     "agent_count": len(agents),
     "agent_mean_tokens": round(sum(a["tokens"] for a in agents) / max(1, len(agents))),
     "agent_largest": max(agents, key=lambda a: a["tokens"]) if agents else None,
@@ -78,7 +92,9 @@ else:
     for i in items:
         print(f"{i['category']:<10} {i['tokens']:>7}  {i['lines']:>5}  {i['bytes']:>6}  {i['path']}")
     print()
-    print(f"Permanent per-turn cost (CLAUDE.md):  {permanent} tokens")
+    print(f"Always in context:  {permanent + listing_tokens} tokens")
+    print(f"  CLAUDE.md:                     {permanent}")
+    print(f"  agent and skill descriptions:  {listing_tokens}")
     print(f"Agents: {len(agents)}, mean {summary['agent_mean_tokens']} tokens")
     if summary["agent_largest"]:
         a = summary["agent_largest"]

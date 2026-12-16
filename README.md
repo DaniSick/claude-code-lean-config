@@ -3,30 +3,19 @@
 [![CI](https://github.com/DaniSick/claude-engineering-system/actions/workflows/ci.yml/badge.svg)](https://github.com/DaniSick/claude-engineering-system/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A version-controlled personal configuration for [Claude Code](https://claude.ai/code) that deploys engineering principles, specialized agents, workflow skills, and a pre-commit credential scanner to `~/.claude/`.
+A version-controlled personal configuration for [Claude Code](https://claude.ai/code): short working agreements, five read-only agents, on-demand workflows, a status line, and a pre-commit credential scanner, deployed to `~/.claude/`.
 
-Goal: fewer wasted turns on real engineering tasks. See [`docs/token-budget.md`](docs/token-budget.md) for exactly what it costs in input tokens per turn and when it saves vs. when it does not.
+The configuration states preferences and facts, and leaves the method to the model. See [`docs/architecture.md`](docs/architecture.md#design-principles) for the reasons and [`docs/token-budget.md`](docs/token-budget.md) for the cost.
 
 ## What it changes
 
-These describe what the configuration **instructs** Claude to do. They are design intent,
-not measured outcomes — see [Validation status](#validation-status).
-
-**Security review** — `/sec-audit` dispatches `@security-auth`, `@security-injection`, and
-`@security-web` against the target, then reports a table with `CONFIRMED` / `HYPOTHESIS`
-labels, file:line evidence, and a compound-chain pass that looks for vulnerabilities created
-by the interaction of individually-minor findings.
-
-**Bug investigation** — `/investigate-bug` requires tracing to a root cause before any edit,
-and escalates to a fresh investigation after two consecutive failed fixes on the same problem.
-
-**Response verbosity** — `/mode ninja` reduces output to diff plus one line. `/mode ferb`
-(the default) puts the result first with a ≤3-line explanation and forbids re-reading files
-already in context.
+- **Working agreements** (`global/CLAUDE.md`): when to ask for authorization, how to report evidence, and git conventions. It does not prescribe how to investigate, how many files to read, or when tools may be used.
+- **Agents**: an isolated context for security, performance, architecture, test quality, and diff review. File editing tools are disabled in their configuration. They can still run tests and other commands.
+- **Workflows** (`/sec-audit`, `/investigate-bug`, ...): a goal, the constraints, and what to report. They cost nothing until you type them.
 
 ## Validation status
 
-One A/B eval has been run. **It found no detection improvement.**
+The evals below measured the earlier, longer configuration (0.4.0). **They found no detection improvement.**
 
 `bash scripts/eval-security.sh` scores the system against a blind security fixture, with the
 baseline running in an isolated `HOME` that has no configuration deployed. In the first run
@@ -42,27 +31,23 @@ detection.
 
 Full data and the honest read: [`docs/eval/RESULTS.md`](docs/eval/RESULTS.md).
 
-So: token costs are measured. Report structure is measured. **Whether the system improves
-engineering outcomes remains unproven** — a harder fixture (multi-file, compound chains,
-realistic signal-to-noise) is the next step. Treat the design as reasoned, not proven.
+On a harder multi-file fixture, the unconfigured baseline reported one component of a compound
+chain in 3 of 3 runs, and the configured system in 1 of 3. The sample is small, but it points to
+prescriptive formats costing more than they gave. Version 0.5.0 removes them.
+
+**The 0.5.0 configuration has not been evaluated yet.**
 
 ## What it installs
 
 | Component | Deploys to | Loaded when |
 |-----------|-----------|-------------|
-| `global/CLAUDE.md` | `~/.claude/CLAUDE.md` | Every session, every turn |
-| `agents/*.md` | `~/.claude/agents/` | Only when an agent is invoked (`@name`) |
-| `.claude/commands/*.md` | `~/.claude/commands/` | Only when a skill is invoked (`/name`) |
+| `global/CLAUDE.md` | `~/.claude/CLAUDE.md` | Every session |
+| `agents/*.md` | `~/.claude/agents/` | Description every session, body when invoked |
+| `.claude/commands/*.md` | `~/.claude/commands/` | Only when you type `/name` |
 | `hooks/secret-scan.py` | `~/.claude/hooks/` | Before any `git commit` tool call |
 | `global/settings.json` | merged into `~/.claude/settings.json` | At startup — permissions + hook config |
 
-Current token footprint, measured by `scripts/measure-tokens.sh`:
-
-- Permanent per-turn cost (`CLAUDE.md`): **~4,231 tokens** (includes the six response modes and their strategic token-saving rules).
-- Mean agent (loaded on invocation): ~1,560 tokens.
-- Mean skill (loaded on invocation): ~910 tokens.
-
-Response modes (`/mode <name>`): `ninja` (max compression), `ferb` (strategic saver, default), `surgical` (minimum reads), `blueprint` (plan first), `explained`, `auto`. See [`docs/token-budget.md`](docs/token-budget.md) and `/mode` for details.
+Always in context: **about 800 tokens** (`CLAUDE.md` plus agent descriptions), down from about 5,500 in 0.4.0. Run `bash scripts/measure-tokens.sh` for current figures.
 
 ## Requirements
 
@@ -124,35 +109,30 @@ Backups at `~/.claude/backups/ces/` are kept so you can always roll back manuall
 
 ## Agents
 
-Available in every Claude Code session as read-only specialists. They cannot modify files.
-
 ```
-@architect           — module structure, dependency boundaries, coupling
-@performance         — N+1 queries, redundant work, cache misses
-@reviewer            — pre-commit change review
-@test-quality        — tests that pass without verifying behavior
-@security            — security audit orchestrator
-@security-auth       — authN, authZ, session, multi-tenancy
-@security-injection  — SQL/NoSQL/command injection, XSS, SSRF, path traversal
-@security-web        — CSRF, CORS, CSP, headers, rate limiting
-@security-data       — secrets, crypto, file handling, data exposure
-@security-logic      — business logic, race conditions, compound chains
-@security-deps       — package CVEs, abandoned deps, lockfile integrity
+@security       — security audit of a module, endpoint, or flow
+@reviewer       — fresh-context review of a diff
+@performance    — slow endpoints, queries, jobs, memory
+@architect      — structure, coupling, change impact
+@test-quality   — whether tests would catch a real defect
 ```
 
-## Skills
+## Workflows
+
+Only you can start these. Claude does not see them until you type them.
 
 ```
-/audit-module        — audit a module for correctness, security, coupling
-/investigate-bug     — structured root-cause investigation
-/safe-refactor       — refactor with behavioral preservation checklist
-/pre-commit-review   — staged diff review before committing
-/sec-audit           — full security audit with specialist orchestration
-/ui-review           — structured UI/UX engineering workflow
-/mode                — switch response mode (ferb/explained/auto)
+/sec-audit           — full security audit
+/audit-module        — what is safe to change in a module
+/investigate-bug     — root cause, fix, and verification
+/safe-refactor       — refactor without changing behavior
+/pre-commit-review   — review the staged diff, then commit
+/ui-review           — review and improve an interface
+/mode                — how replies are written in this session
+/theme, /banner      — status line appearance
 ```
 
-Skills deploy to `~/.claude/commands/` and are available in every session, confirmed in Claude Code 2.1.87+.
+Claude Code also ships `/code-review`, `/security-review`, `/simplify`, plan mode, and `/effort`. Prefer those when they cover the need.
 
 ## MCP servers
 

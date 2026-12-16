@@ -270,6 +270,7 @@ if m:
     block = m.group(0)
     # Only preserve if user added content beyond the placeholder
     placeholder_lines = {'<!-- CES:PERSONAL_START -->', '## Personal additions',
+        '<!-- Your own rules go between these markers. setup.sh preserves them on redeploy. -->',
         '_This section is preserved when you run `bash scripts/setup.sh`. Edit it freely — git pull + redeploy will never overwrite it._',
         'Suggested uses:', '- Set a default response mode (applies every session): `Response mode: ferb`',
         '- Add stack-specific rules, e.g. "This project uses Livewire; prefer wire:model over Alpine"',
@@ -329,6 +330,53 @@ for src in "${REPO_DIR}/.claude/commands/"*.md; do
     filename="$(basename "$src")"
     deploy_file "$src" "${CLAUDE_DIR}/commands/${filename}" "commands"
 done
+echo
+
+# ── 3b. Retired files ────────────────────────────────────────────────────────
+# An agent or command removed from the repo would otherwise stay active in
+# ~/.claude/ forever. Only files listed in the manifest are candidates, so
+# anything the user added by hand is never touched. Each one is backed up first.
+
+forget_manifest() {
+    python3 - "$MANIFEST" "$1" <<'PY'
+import json, sys
+m_path, file_path = sys.argv[1], sys.argv[2]
+with open(m_path) as f:
+    m = json.load(f)
+m["managed"] = [p for p in m.get("managed", []) if p != file_path]
+with open(m_path, "w") as f:
+    json.dump(m, f, indent=2)
+PY
+}
+
+prune_retired() {
+    [[ -f "$MANIFEST" ]] || return 0
+    local managed path src category
+    managed="$(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("managed", [])))' "$MANIFEST")"
+    while IFS= read -r path; do
+        case "$path" in
+            "${CLAUDE_DIR}/agents/"*.md)   category="agents";   src="${REPO_DIR}/agents/$(basename "$path")" ;;
+            "${CLAUDE_DIR}/commands/"*.md) category="commands"; src="${REPO_DIR}/.claude/commands/$(basename "$path")" ;;
+            *) continue ;;
+        esac
+        [[ -f "$src" ]] && continue
+        if [[ "$VERIFY_ONLY" == "true" ]]; then
+            [[ -f "$path" ]] && log "  RETIRED (still deployed): $path"
+            continue
+        fi
+        if [[ -f "$path" ]]; then
+            backup_file "$path" "$category"
+            rm -f "$path"
+            log "  retired:  $(basename "$path")"
+            CHANGED=$((CHANGED + 1))
+        fi
+        forget_manifest "$path"
+    done <<< "$managed"
+    return 0
+}
+
+log "3b. Retired files"
+prune_retired
 echo
 
 # ── 4. Hook scripts ──────────────────────────────────────────────────────────
