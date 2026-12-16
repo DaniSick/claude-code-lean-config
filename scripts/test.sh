@@ -130,7 +130,7 @@ echo
 echo "6. Deployment verification (setup.sh --verify)"
 CLAUDE_DIR="${HOME}/.claude"
 if [[ ! -d "$CLAUDE_DIR" ]]; then
-    fail "deployment" "~/.claude/ not found — is Claude Code installed?"
+    fail "deployment" "${CLAUDE_DIR} not found — is Claude Code installed?"
 else
     verify_out=$(bash "${REPO_DIR}/scripts/setup.sh" --verify 2>&1)
     if echo "$verify_out" | grep -q 'MISSING\|DIFFERS\|RETIRED'; then
@@ -583,7 +583,7 @@ echo "10. Fresh install into an empty HOME"
 _fi_home=$(mktemp -d)
 mkdir -p "${_fi_home}/.claude"
 
-if HOME="$_fi_home" bash "${REPO_DIR}/scripts/setup.sh" --theme matrix >/dev/null 2>&1; then
+if HOME="$_fi_home" bash "${REPO_DIR}/scripts/setup.sh" --theme matrix --profile python >/dev/null 2>&1; then
     if [[ -f "${_fi_home}/.claude/settings.json" ]]; then
         pass "settings.json written on first install"
 
@@ -597,8 +597,8 @@ print(f"{perms}|{int(hooks)}|{'CES_THEME=matrix' in cmd}")
 PY
 )
         IFS='|' read -r fi_perms fi_hooks fi_theme <<< "$fi_report"
-        [[ "$fi_perms" -ge 16 ]] && pass "permissions present (${fi_perms})" \
-            || fail "fresh-install/perms" "expected >=16 permissions, got ${fi_perms}"
+        [[ "$fi_perms" -ge 1 ]] && pass "profile permissions present (${fi_perms})" \
+            || fail "fresh-install/perms" "--profile python added no permissions"
         [[ "$fi_hooks" == "1" ]] && pass "hook configured" \
             || fail "fresh-install/hook" "hooks block missing"
         [[ "$fi_theme" == "True" ]] && pass "--theme written into statusLine command" \

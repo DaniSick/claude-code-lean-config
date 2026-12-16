@@ -70,6 +70,42 @@ for fixture in "${FIXTURES}"/negative-*.diff; do
     fi
 done
 
+# ── Real repository: commands that stage and commit in one go ────────────────
+# The value is assembled at runtime so this file does not trip the scanner.
+REAL="${TMP}/repo"
+VALUE="hunter2""hunter2"
+mkdir -p "$REAL"
+git -C "$REAL" init -q
+echo "x = 1" > "${REAL}/tracked.py"
+git -C "$REAL" add tracked.py
+git -C "$REAL" -c user.name=t -c user.email=t@example.com commit -q -m init
+
+real_hook() {
+    (cd "$REAL" && printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$1" | python3 "$HOOK" 2>&1)
+}
+expect_hit() {
+    local label="$1" file="$2" out="$3"
+    if [[ "$out" != *"$file"* ]]; then
+        fail "$label" "expected a warning naming ${file}, got: ${out:0:80}"
+    elif [[ "$out" == *"$VALUE"* ]]; then
+        fail "$label" "the warning printed the secret value"
+    else
+        pass "$label"
+    fi
+}
+
+echo "pass""word = '${VALUE}'" > "${REAL}/new.py"
+expect_hit "git add . && git commit → untracked file scanned" "new.py" "$(real_hook 'git add . && git commit -m x')"
+out="$(real_hook 'git commit -m x')"
+if [[ -z "$out" ]]; then
+    pass "unstaged secret not in this commit → silent"
+else
+    fail "plain commit" "expected silent, got: ${out:0:80}"
+fi
+rm "${REAL}/new.py"
+echo "pass""word = '${VALUE}'" >> "${REAL}/tracked.py"
+expect_hit "git commit -am → modified file scanned" "tracked.py" "$(real_hook 'git commit -am x')"
+
 echo
 echo "=== Hook results: ${PASS} passed, ${FAIL} failed ==="
 [[ $FAIL -gt 0 ]] && exit 1

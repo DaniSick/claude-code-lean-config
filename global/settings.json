@@ -1,23 +1,6 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(git status)",
-      "Bash(git diff*)",
-      "Bash(git log*)",
-      "Bash(git branch*)",
-      "Bash(git remote*)",
-      "Bash(git show*)",
-      "Bash(ls*)",
-      "Bash(find . *)",
-      "Bash(grep *)",
-      "Bash(cat *)",
-      "Bash(head *)",
-      "Bash(tail *)",
-      "Bash(wc *)",
-      "Bash(pwd)",
-      "Bash(echo *)",
-      "Bash(which *)"
-    ]
+    "allow": []
   },
   "statusLine": {
     "type": "command",

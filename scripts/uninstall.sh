@@ -51,7 +51,7 @@ for arg in "$@"; do
     esac
 done
 
-[[ -d "${CLAUDE_DIR}" ]] || err "~/.claude/ not found — nothing to uninstall."
+[[ -d "${CLAUDE_DIR}" ]] || err "${CLAUDE_DIR} not found — nothing to uninstall."
 [[ -f "${MANIFEST}" ]] || err "No manifest at ${MANIFEST}. Run setup.sh first or remove files manually."
 command -v python3 &>/dev/null || err "python3 is required."
 
