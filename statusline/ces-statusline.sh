@@ -30,12 +30,12 @@ CES_THEME_NAMES="ghost ember matrix ice mono default"
 #
 #   tier  skeleton                    pupil (working)   picked by
 #   0     plain skull, theme palette  red               anything unmatched
-#   1     horns, flat red             yellow            CES_HEAVY_MODELS
-#   2     horns, flat black           yellow            CES_APEX_MODELS
+#   1     horns, flat red             amber             CES_HEAVY_MODELS
+#   2     horns, flat black           cyan              CES_APEX_MODELS
 #
 # Tiers 1 and 2 each paint the whole skeleton — dome, mass and horns alike —
 # one flat colour rather than the theme's own shaded bone tones, and both move
-# the working-state pupil to yellow because a red pupil stops reading as a
+# the working-state pupil off red, because a red pupil stops reading as a
 # glow once the skeleton itself is red or black. Tier 0 is the only one that
 # keeps the theme's palette and the red pupil.
 #
@@ -118,7 +118,7 @@ if [[ "${1:-}" == "--test" ]]; then
             [[ "$c" == $'\033' ]] && { esc=1; continue; }
             (( n++ ))
         done
-        printf '%d' "$n"
+        VISLEN=$n
     }
     # One render, two measurements: REPLY is the widest visible row (the grid
     # invariant) and ROWS is the line count including the info line (which
@@ -128,7 +128,8 @@ if [[ "${1:-}" == "--test" ]]; then
         local mode="$1" json="$2" row
         ROWS=0; W=()
         while IFS= read -r row; do
-            W[ROWS]="$(_vislen "$row")"
+            _vislen "$row"
+            W[ROWS]=$VISLEN
             (( ROWS++ ))
         done < <(printf '%s' "$json" | NO_COLOR=1 CES_BANNER="$mode" bash "$_self")
     }

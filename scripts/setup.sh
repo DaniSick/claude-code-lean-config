@@ -31,7 +31,12 @@ log()  { echo "[setup] $*"; }
 warn() { echo "[setup] WARN: $*" >&2; }
 err()  { echo "[setup] ERROR: $*" >&2; exit 1; }
 
-checksum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+# macOS ships shasum instead of sha256sum.
+if command -v sha256sum &>/dev/null; then
+    checksum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+else
+    checksum() { shasum -a 256 "$1" 2>/dev/null | cut -d' ' -f1; }
+fi
 
 backup_file() {
     local src="$1"
@@ -134,8 +139,8 @@ Usage: bash scripts/setup.sh [options]
 Run with no options to deploy everything, keeping any theme and profiles
 already configured. Nothing you have customized is reset by an update.
 
-Base permissions are stack-neutral (git, ls, grep, find, cat, ...).
-Stack-specific commands live in profiles and are opt-in:
+Claude Code already runs read-only commands without asking. Profiles add
+the test, lint and inspection commands of a stack, and are opt-in:
 
 USAGE
             for p in "$(dirname "${BASH_SOURCE[0]}")/../global/profiles/"*.json; do
@@ -177,15 +182,15 @@ available_profiles() {
 }
 
 if [[ "$RUN_INIT" == "true" ]]; then
-    echo "Which stacks do you work in? Permissions for these get added to the"
-    echo "stack-neutral base. You can re-run with --profile later."
+    echo "Which stacks do you work in? Their test, lint and inspection commands"
+    echo "will run without asking. You can re-run with --profile later."
     echo
     mapfile -t _avail < <(available_profiles)
     for _n in "${!_avail[@]}"; do
         echo "  $((_n+1))) ${_avail[$_n]}"
     done
     echo
-    read -r -p "Numbers, comma-separated (empty = base only): " _picked
+    read -r -p "Numbers, comma-separated (empty = none): " _picked
     _sel=()
     IFS=',' read -ra _nums <<< "${_picked// /}"
     for _num in "${_nums[@]}"; do
@@ -194,7 +199,7 @@ if [[ "$RUN_INIT" == "true" ]]; then
         [[ -n "${_avail[$_idx]:-}" ]] && _sel+=("${_avail[$_idx]}")
     done
     PROFILES="$(IFS=,; echo "${_sel[*]}")"
-    [[ -n "$PROFILES" ]] && log "Selected profiles: ${PROFILES}" || log "Base permissions only"
+    [[ -n "$PROFILES" ]] && log "Selected profiles: ${PROFILES}" || log "No profile selected"
     echo
 
     if [[ -f "$SL_SRC" ]]; then
@@ -241,7 +246,7 @@ fi
 # ── Preflight ─────────────────────────────────────────────────────────────────
 
 [[ -f "${REPO_DIR}/global/CLAUDE.md" ]] || err "Not a claude-engineering-system repo: ${REPO_DIR}"
-[[ -d "${CLAUDE_DIR}" ]] || err "~/.claude/ not found. Is Claude Code installed?"
+[[ -d "${CLAUDE_DIR}" ]] || err "${CLAUDE_DIR} not found. Is Claude Code installed?"
 command -v python3 &>/dev/null || err "python3 is required for settings merge"
 
 log "Repository:  ${REPO_DIR}"

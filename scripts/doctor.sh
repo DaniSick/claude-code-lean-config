@@ -35,7 +35,7 @@ add_check() {
 }
 
 # ── 1. Required tools ────────────────────────────────────────────────────────
-for tool in bash git python3 sha256sum; do
+for tool in bash git python3; do
     if command -v "$tool" &>/dev/null; then
         add_check "OK" "tool:${tool}" "$(command -v "$tool")"
     else
@@ -43,10 +43,10 @@ for tool in bash git python3 sha256sum; do
     fi
 done
 
-if command -v jq &>/dev/null; then
-    add_check "OK" "tool:jq" "$(command -v jq) (optional, used by CI tests)"
+if command -v sha256sum &>/dev/null || command -v shasum &>/dev/null; then
+    add_check "OK" "tool:sha256" "available"
 else
-    add_check "WARN" "tool:jq" "not found (optional)"
+    add_check "FAIL" "tool:sha256" "neither sha256sum nor shasum found in PATH"
 fi
 
 # ── 2. Repository shape ──────────────────────────────────────────────────────
@@ -108,7 +108,7 @@ if [[ -f "${MANIFEST}" ]]; then
             *) continue ;;
         esac
         [[ -f "$src" ]] || continue
-        if [[ "$(sha256sum "$src" | cut -d' ' -f1)" != "$(sha256sum "$f" | cut -d' ' -f1)" ]]; then
+        if ! cmp -s "$src" "$f"; then
             drifted=$((drifted + 1))
         fi
     done < <(python3 -c '
